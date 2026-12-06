@@ -34,7 +34,8 @@ export function StudentImport() {
     <form action={importAction} className="space-y-4">
       <p className="text-sm text-muted-foreground">
         Upload a CSV or XLSX file with up to 100 student identities. Existing enrolments, balances
-        and receipts are handled separately.
+        and receipts are handled separately. Omit optional columns to keep their existing values, or
+        leave a cell blank to clear that field.
       </p>
       <a
         className="text-sm font-semibold text-primary underline"

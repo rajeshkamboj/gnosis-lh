@@ -185,7 +185,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByRole('link', { name: 'Enrolments', exact: true }).click();
   const placement = async (date: string) => {
     await page.getByLabel('Destination batch').selectOption({ label: 'Demo maths' });
-    await page.getByLabel('Joining date').fill(date);
+    await page.getByLabel('Joining date', { exact: true }).fill(date);
     await page.getByRole('button', { name: 'Review placement' }).click();
     await page.getByRole('button', { name: 'Confirm enrolment' }).click();
   };
@@ -219,7 +219,9 @@ test('XLSX import previews synthetic identities and skips an existing code on a 
 }) => {
   await openLink(page, await createUser(true));
   await enroll(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/students/import');
+  await expect(page.getByRole('heading', { name: 'Import students', exact: true })).toBeVisible();
   await page
     .getByLabel('Student CSV or XLSX file')
     .setInputFiles('tests/e2e/fixtures/students.xlsx');

@@ -141,6 +141,7 @@ export async function reviewImport(_previous: ImportState, form: FormData): Prom
   const fingerprint = createHash('sha256')
     .update(
       JSON.stringify({
+        header,
         parsed: valid,
         preview,
         existing: [...matches].sort(([a], [b]) => a.localeCompare(b)),
@@ -160,7 +161,10 @@ export async function reviewImport(_previous: ImportState, form: FormData): Prom
   const operations = valid.flatMap((row, index) => {
     const kind = preview[index].state;
     if (kind !== 'Create' && !approvals.has(row.public_code)) return [];
-    return [{ record: row, existing: matches.get(row.public_code) ?? null }];
+    const optionalColumns = ['alternate_phone', 'address', 'notes'] as const;
+    const record: Partial<typeof row> = { ...row };
+    for (const key of optionalColumns) if (!header.includes(key)) delete record[key];
+    return [{ record, existing: matches.get(row.public_code) ?? null }];
   });
   if (!operations.length)
     return { error: 'There are no selected changes to save.', rows: preview, fingerprint };

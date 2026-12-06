@@ -190,7 +190,10 @@ begin
   when 'student_edit' then
     update public.students set name=p->>'name',father_name=p->>'father_name',
       birth_date=(p->>'birth_date')::date,school=p->>'school',grade=(p->>'grade')::smallint,
-      whatsapp=p->>'whatsapp',alternate_phone=p->>'alternate_phone',address=p->>'address',notes=p->>'notes',
+      whatsapp=p->>'whatsapp',
+      alternate_phone=case when p ? 'alternate_phone' then p->>'alternate_phone' else alternate_phone end,
+      address=case when p ? 'address' then p->>'address' else address end,
+      notes=case when p ? 'notes' then p->>'notes' else notes end,
       admission_date=(p->>'admission_date')::date,revision=revision+1
       where institute_id=p_institute and id=target and revision=expected
       and not exists (select 1 from public.enrolments e where e.institute_id=p_institute

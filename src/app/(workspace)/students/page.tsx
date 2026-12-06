@@ -78,6 +78,17 @@ export default async function Students({ searchParams }: { searchParams: Promise
       .overrideTypes<{ id: string; name: string }[], { merge: false }>(),
   ]);
   if (error || batchError) throw new Error('Student registry unavailable');
+  const ids = (data ?? []).map((student) => student.id);
+  const memberships = ids.length
+    ? await db
+        .from('enrolments')
+        .select('student_id,batches!inner(name)')
+        .eq('institute_id', id)
+        .in('student_id', ids)
+        .contains('eligible_dates', '[' + today + ',' + today + ']')
+        .overrideTypes<{ student_id: string; batches: { name: string } }[], { merge: false }>()
+    : { data: [], error: null };
+  if (memberships.error) throw new Error('Student batch memberships unavailable');
   return (
     <div className="space-y-4">
       <PageHeading
@@ -142,7 +153,7 @@ export default async function Students({ searchParams }: { searchParams: Promise
         </form>
       </Card>
       <RegistryTable
-        headers={['Student', 'Student ID', 'Grade', 'School', 'Status']}
+        headers={['Student', 'Student ID', 'Grade', 'School', 'Current batches', 'Status']}
         empty="No students match these filters."
         rows={(data ?? []).map((row) => ({
           id: row.id,
@@ -153,6 +164,11 @@ export default async function Students({ searchParams }: { searchParams: Promise
             row.public_code,
             row.grade,
             row.school,
+            memberships.data
+              ?.filter((link) => link.student_id === row.id)
+              .map((link) => link.batches.name)
+              .sort()
+              .join(', ') || '—',
             <Status key="status" value={row.archived_at ? 'archived' : row.status} />,
           ],
         }))}
