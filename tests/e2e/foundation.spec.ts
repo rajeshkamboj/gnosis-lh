@@ -161,6 +161,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await openLink(page, await createUser(true));
   await enroll(page);
   await expect(page).toHaveURL(/\/dashboard$/);
+  test.setTimeout(60_000);
   await page.goto('/batches/new');
   await page.getByLabel('Batch name').fill('Demo maths');
   await page.getByLabel('Subject').fill('Mathematics');
@@ -233,6 +234,56 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     path: 'test-results/screenshots/phase-3-invoice-preview.png',
     fullPage: true,
   });
+
+  const nowInInstitute = new Date(Date.now() + (5 * 60 + 30) * 60_000);
+  const day = nowInInstitute.toISOString().slice(0, 10);
+  const weekday = (nowInInstitute.getUTCDay() + 6) % 7 + 1;
+  const batch = new URL(batchUrl).pathname.split('/').at(-1)!;
+  await page.goto(batchUrl + '?view=timetable');
+  await page.getByLabel('Weekday').selectOption(String(weekday));
+  await page.getByLabel('Effective from').fill(day);
+  await page.getByLabel('Local start time').fill('16:00');
+  await page.getByLabel('Local end time').fill('17:00');
+  await page.getByRole('button', { name: 'Save timetable period' }).click();
+  await expect(page.getByRole('table').getByText('16:00')).toBeVisible();
+
+  const registerUrl = '/attendance?batch=' + batch + '&day=' + day;
+  const otherTab = await page.context().newPage();
+  await Promise.all([page.goto(registerUrl), otherTab.goto(registerUrl)]);
+  await page.getByRole('button', { name: 'Absent for Demo student' }).click();
+  await otherTab.getByRole('button', { name: 'Present for Demo student' }).click();
+  await Promise.all([
+    page.getByRole('button', { name: 'Save register' }).click(),
+    otherTab.getByRole('button', { name: 'Save register' }).click(),
+  ]);
+  await expect.poll(async () => {
+    const [a, b] = await Promise.all([page.getByRole('alert').allTextContents(),otherTab.getByRole('alert').allTextContents()]);
+    return [...a,...b].filter(text => text.includes('register or eligible roster changed')).length;
+  }).toBe(1);
+  await otherTab.close();
+
+  await page.goto(registerUrl);
+  await expect(page.getByText('Saved · revision 1')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByRole('button', { name: 'Save register' })).toBeInViewport();
+  await page.screenshot({path:'test-results/screenshots/phase-4-register-mobile.png'});
+  await page.setViewportSize({width:1440,height:960});
+
+  await page.goto('/calendar/holidays?batch='+batch+'&day='+day);
+  await expect(page.getByText('Registers that will be cancelled')).toBeVisible();
+  await page.getByLabel('Holiday name').fill('Synthetic holiday');
+  await page.getByLabel('Reason').fill('Synthetic holiday conflict');
+  await page.getByLabel('Cancel the listed registers and keep their audit history').check();
+  await page.getByRole('button', {name:'Publish holiday'}).click();
+  await expect(page.getByText(/Synthetic holiday is published/)).toBeVisible();
+  await page.goto(registerUrl);
+  await expect(page.getByRole('heading',{name:'Holiday · Synthetic holiday'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Save register'})).toHaveCount(0);
+  await page.goto('/calendar?view=month&month='+day.slice(0,7)+'&batch='+batch+'&day='+day);
+  await expect(page.getByText('Synthetic holiday',{exact:true})).toBeVisible();
+  await page.screenshot({path:'test-results/screenshots/phase-4-calendar.png',fullPage:true});
+
 });
 
 test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({
