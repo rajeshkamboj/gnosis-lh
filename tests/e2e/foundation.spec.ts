@@ -116,13 +116,21 @@ test('invite-only workspace enforces MFA, adapts to mobile and signs out', async
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Workspace', exact: true })).toBeVisible();
   await expect(page.getByText('No revenue data available')).toBeVisible();
+  const authCookies = (await page.context().cookies()).filter(({ name }) =>
+    name.includes('auth-token'),
+  );
+  expect(authCookies.length).toBeGreaterThan(0);
+  expect(authCookies.every(({ httpOnly }) => httpOnly)).toBe(true);
   await mkdir('test-results/screenshots', { recursive: true });
   await page.screenshot({ path: 'test-results/screenshots/dashboard-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('navigation', { name: 'Mobile workspace' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: 'test-results/screenshots/dashboard-mobile.png', fullPage: true });
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.screenshot({ path: 'test-results/screenshots/dashboard-mobile.png' });
+  await page.locator('summary[aria-label="Change theme"]').click();
+  await page.getByRole('button', { name: 'dark', exact: true }).click();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await page.locator('summary[aria-label="Account menu"]').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');
