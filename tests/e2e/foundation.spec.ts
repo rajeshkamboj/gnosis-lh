@@ -240,5 +240,7 @@ test('XLSX import previews synthetic identities and skips an existing code on a 
   await page.getByRole('button', { name: 'Preview import' }).click();
   await expect(page.getByLabel('Update this record')).toBeVisible();
   await page.getByRole('button', { name: 'Confirm selected import' }).click();
-  await expect(page.getByRole('alert')).toContainText('no selected changes');
+  await expect(
+    page.getByText('There are no selected changes to save.', { exact: true }),
+  ).toBeVisible();
 });
