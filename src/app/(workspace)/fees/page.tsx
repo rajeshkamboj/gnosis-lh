@@ -294,9 +294,12 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sea
             <form className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]">
               <input type="hidden" name="student" value={student} />
               <input type="hidden" name="view" value="invoice" />
-              <label className="text-sm">
-                Enrolment
+              <div>
+                <label className="block text-sm" htmlFor="billing-enrolment">
+                  Enrolment
+                </label>
                 <select
+                  id="billing-enrolment"
                   name="enrolment"
                   required
                   className={selectClass + ' mt-1'}
@@ -310,7 +313,7 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sea
                     </option>
                   ))}
                 </select>
-              </label>
+              </div>
               <label className="text-sm">
                 Date in cycle
                 <Input

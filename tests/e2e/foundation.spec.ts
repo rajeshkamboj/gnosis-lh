@@ -219,8 +219,11 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByRole('link', { name: 'Fee ledger', exact: true }).click();
   await expect(page.getByText('Finance preview', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Calculate tuition for a billing cycle' }),
+  ).toBeVisible();
   await page
-    .getByLabel('Enrolment', { exact: true })
+    .getByRole('combobox', { name: 'Enrolment', exact: true })
     .selectOption({ label: 'Demo maths · 2026-03-20' });
   await page.getByLabel('Date in cycle').fill('2026-03-20');
   await page.getByRole('button', { name: 'Preview invoice' }).click();
