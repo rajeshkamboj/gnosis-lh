@@ -114,12 +114,10 @@ export default async function AttendanceReports({
             <RegistryTable
               headers={['Class date', 'Batch', 'Status']}
               empty="No eligible classes in this period."
-              rows={[...rows]
-                .reverse()
-                .map((row) => ({
-                  id: row.day + row.batch_id,
-                  cells: [row.day, row.batch, <MarkBadge key="status" status={row.status} />],
-                }))}
+              rows={[...rows].reverse().map((row) => ({
+                id: row.day + row.batch_id,
+                cells: [row.day, row.batch, <MarkBadge key="status" status={row.status} />],
+              }))}
             />
           ) : (
             <>

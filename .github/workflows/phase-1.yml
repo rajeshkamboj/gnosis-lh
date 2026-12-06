@@ -21,19 +21,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Format Phase 4 files in the disposable runner
-        run: |
-          npm exec -- prettier --write 'src/lib/attendance/model.ts' 'src/lib/attendance/actions.ts' 'src/lib/attendance/queries.ts' 'src/components/attendance/shared.tsx' 'src/components/attendance/editor.tsx' 'src/components/attendance/operations.tsx' 'src/app/(workspace)/attendance/page.tsx' 'src/app/(workspace)/calendar/page.tsx' 'src/app/(workspace)/calendar/holidays/page.tsx' 'src/app/(workspace)/attendance/reports/page.tsx' 'tests/unit/attendance.test.mjs' 'docs/implementation/phase-4.md' 'src/app/(workspace)/dashboard/page.tsx' 'src/components/dashboard.tsx' 'src/app/(workspace)/students/[id]/page.tsx' 'src/lib/registry/actions.ts' 'tests/e2e/foundation.spec.ts'
-          npm exec -- prettier --write 'src/app/(workspace)/attendance/reports/page.tsx'
-          node <<'NODE'
-          const fs = require('node:fs');
-          for (const [index, path] of ["src/lib/attendance/model.ts","src/lib/attendance/actions.ts","src/lib/attendance/queries.ts","src/components/attendance/shared.tsx","src/components/attendance/editor.tsx","src/components/attendance/operations.tsx","src/app/(workspace)/attendance/page.tsx","src/app/(workspace)/calendar/page.tsx","src/app/(workspace)/calendar/holidays/page.tsx","src/app/(workspace)/attendance/reports/page.tsx","tests/unit/attendance.test.mjs","docs/implementation/phase-4.md","src/app/(workspace)/dashboard/page.tsx","src/components/dashboard.tsx","src/app/(workspace)/students/[id]/page.tsx","src/lib/registry/actions.ts","tests/e2e/foundation.spec.ts"].entries()) {
-            for (const chunk of fs.readFileSync(path).toString('base64').match(/.{1,3000}/g) ?? []) {
-              process.stdout.write('PHASE4_FORMAT|' + index + '|' + chunk + '\n');
-            }
-          }
-          NODE
-          npm run format:check
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
