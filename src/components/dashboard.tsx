@@ -12,26 +12,32 @@ import {
 import { Card } from './ui/card';
 
 const metrics = [
-  ['Total students', 'Student registry pending', Users],
-  ['Active batches', 'Batch registry pending', Layers3],
+  ['Active students', 'Visible active student records', Users],
+  ['Active batches', 'Active on the institute date', Layers3],
   ['Fee collections', 'Billing module pending', WalletCards],
   ['Pending dues', 'Billing module pending', CircleAlert],
   ['Today’s attendance', 'Attendance module pending', CalendarCheck],
 ] as const;
 const actions = [
-  ['Add student', '/students'],
-  ['Create batch', '/batches'],
+  ['Add student', '/students/new'],
+  ['Create batch', '/batches/new'],
   ['Mark attendance', '/attendance'],
   ['Collect fee', '/fees'],
   ['Create examination', '/exams'],
   ['Send announcement', '/communications'],
 ] as const;
 
-export function DashboardOverview() {
+export function DashboardOverview({
+  studentCount,
+  batchCount,
+}: {
+  studentCount: number;
+  batchCount: number;
+}) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {metrics.map(([title, note, Icon]) => (
+        {metrics.map(([title, note, Icon], index) => (
           <Card key={title} className="p-4">
             <div className="mb-3 flex items-center gap-2">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
@@ -39,7 +45,10 @@ export function DashboardOverview() {
               </span>
               <h2 className="text-sm font-semibold">{title}</h2>
             </div>
-            <p className="text-2xl font-bold tabular-nums" aria-label="Not available">
+            <p
+              className="text-2xl font-bold tabular-nums"
+              aria-label={index > 1 ? 'Not available' : undefined}
+            >
               —
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{note}</p>

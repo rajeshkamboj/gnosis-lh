@@ -154,3 +154,93 @@ test('administrator invitation establishes a session awaiting MFA', async ({ pag
   await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByRole('heading', { name: 'Authenticator verification' })).toBeVisible();
 });
+
+test('student registry creates a synthetic placement and preserves a rejoin gap', async ({
+  page,
+}) => {
+  await openLink(page, await createUser(true));
+  await enroll(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/batches/new');
+  await page.getByLabel('Batch name').fill('Demo maths');
+  await page.getByLabel('Subject').fill('Mathematics');
+  await page.getByLabel('Grade').selectOption('6');
+  await page.getByLabel('First active day').fill('2026-01-01');
+  await page.getByLabel('Monthly fee').fill('1200.25');
+  await page.getByRole('button', { name: 'Save batch' }).click();
+  await expect(page.getByRole('heading', { name: 'Demo maths' })).toBeVisible();
+  const batchUrl = page.url();
+
+  await page.goto('/students/new');
+  await page.getByLabel('Student ID').fill('SYNTHETIC-1');
+  await page.getByLabel('Full name').fill('Demo student');
+  await page.getByLabel('Father’s name').fill('Demo parent');
+  await page.getByLabel('Date of birth').fill('2015-01-01');
+  await page.getByLabel('Admission date').fill('2026-01-01');
+  await page.getByLabel('School').fill('Demo school');
+  await page.getByLabel('Grade').selectOption('6');
+  await page.getByLabel('Primary WhatsApp number').fill('9000000000');
+  await page.getByRole('button', { name: 'Save student' }).click();
+  await expect(page.getByRole('heading', { name: 'Demo student' })).toBeVisible();
+  await page.getByRole('link', { name: 'Enrolments', exact: true }).click();
+  const placement = async (date: string) => {
+    await page.getByLabel('Destination batch').selectOption({ label: 'Demo maths' });
+    await page.getByLabel('Joining date', { exact: true }).fill(date);
+    await page.getByRole('button', { name: 'Review placement' }).click();
+    await page.getByRole('button', { name: 'Confirm enrolment' }).click();
+  };
+  await placement('2026-01-01');
+  await page.getByLabel('Last active day (included)').fill('2026-02-12');
+  await page.getByLabel('Reason', { exact: true }).fill('Synthetic release');
+  await page.getByRole('button', { name: 'Confirm release from this batch' }).click();
+  await expect(page.getByRole('table').getByText('2026-02-12')).toBeVisible();
+  await placement('2026-03-20');
+  await expect(page.getByRole('table').getByText('2026-03-20')).toBeVisible();
+  await page.goto(batchUrl + '?date=2026-02-13');
+  await expect(
+    page.getByText('No students are eligible for this batch on that date.'),
+  ).toBeVisible();
+  await page.goto(batchUrl + '?date=2026-03-20');
+  await expect(page.getByRole('table').getByRole('link', { name: 'Demo student' })).toBeVisible();
+  await mkdir('test-results/screenshots', { recursive: true });
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-2-roster-desktop.png',
+    fullPage: true,
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('link', { name: 'Demo student' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: 'test-results/screenshots/phase-2-roster-mobile.png' });
+});
+
+test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({
+  page,
+}) => {
+  await openLink(page, await createUser(true));
+  await enroll(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/students/import');
+  await expect(page.getByRole('heading', { name: 'Import students', exact: true })).toBeVisible();
+  await page
+    .getByLabel('Student CSV or XLSX file')
+    .setInputFiles('tests/e2e/fixtures/students.xlsx');
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await expect(page.getByText('SYNTHETIC-XLSX · Synthetic imported student')).toBeVisible();
+  await mkdir('test-results/screenshots', { recursive: true });
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-2-import-preview.png',
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Confirm selected import' }).click();
+  await expect(page.getByRole('status')).toContainText('1 created, 0 updated');
+  await page
+    .getByLabel('Student CSV or XLSX file')
+    .setInputFiles('tests/e2e/fixtures/students.xlsx');
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await expect(page.getByLabel('Update this record')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm selected import' }).click();
+  await expect(
+    page.getByText('There are no selected changes to save.', { exact: true }),
+  ).toBeVisible();
+});
