@@ -32,7 +32,7 @@ jobs:
           version: '3.5.0'
       - name: Start disposable database and verify RLS
         run: |
-          supabase start
+          supabase start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           supabase db reset
           supabase test db
       - name: Configure disposable authentication

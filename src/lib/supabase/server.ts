@@ -8,6 +8,7 @@ export async function createClient() {
   if (!config) return null;
   const jar = await cookies();
   return createServerClient(config.url, config.key, {
+    cookieOptions: config.cookieOptions,
     cookies: {
       getAll: () => jar.getAll(),
       setAll(values) {

@@ -74,6 +74,7 @@ async function openLink(page: Page, email: string) {
 }
 
 async function enroll(page: Page) {
+  await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByRole('heading', { name: 'Authenticator verification' })).toBeVisible();
   await page.getByRole('button', { name: 'Set up authenticator' }).click();
   const secret = await page.locator('strong.font-mono').innerText();
@@ -87,13 +88,13 @@ test('anonymous route is protected and invalid email has a visible label', async
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Email address').fill('invalid');
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Enter a valid email address.');
+  await expect(page.locator('#email-error')).toHaveText('Enter a valid email address.');
 });
 
 test('invalid confirmation redirects to sign-in without echoing a token', async ({ page }) => {
   await page.goto('/auth/confirm?type=recovery&token_hash=invalid');
   await expect(page).toHaveURL(/\/login\?link=invalid$/);
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('This sign-in link is invalid or expired.')).toBeVisible();
 });
 
 test('public sign-in does not provision an unknown account', async ({ page }) => {
@@ -142,5 +143,6 @@ test('administrator invitation establishes a session awaiting MFA', async ({ pag
     '/auth/confirm?type=invite&token_hash=' +
       encodeURIComponent(invite.data.properties.hashed_token),
   );
+  await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByRole('heading', { name: 'Authenticator verification' })).toBeVisible();
 });
