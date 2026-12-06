@@ -15,3 +15,10 @@ Administrator sign-in, mandatory TOTP, authenticated workspace, tenant read isol
 - Verify hosted invitation URLs, approved email sender, environment separation and Auth settings before any deployment.
 
 Student and batch functionality starts after Phase 1 approval. Future module routes are clearly marked as planned. This phase includes no operational data import, financial posting or attendance synchronization.
+
+## Browser captures
+
+- [Desktop dashboard](screenshots/dashboard-desktop.png)
+- [Mobile dashboard](screenshots/dashboard-mobile.png)
+
+Both images are from the production build running against an isolated Supabase test stack. The administrator identity is synthetic and operational dashboard areas use empty states.

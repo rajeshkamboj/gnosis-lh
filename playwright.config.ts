@@ -8,6 +8,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:3000/login',
     timeout: 90_000,
     stderr: 'pipe',
+    env: { SUPABASE_TEST_SERVICE_ROLE_KEY: '' },
   },
   reporter: 'list',
 });

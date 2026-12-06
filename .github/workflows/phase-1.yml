@@ -1,8 +1,6 @@
 name: Phase 1 verification
 
 on:
-  push:
-    branches: ['phase-1/foundation']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -37,49 +35,23 @@ jobs:
           supabase test db
       - name: Configure disposable authentication
         run: |
-          set -a
           source <(supabase status -o env)
-          set +a
           public_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
-          fixture_key="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
-          test -n "$public_key" && test -n "$fixture_key"
-          echo "::add-mask::$fixture_key"
+          test -n "$public_key"
           echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$public_key" >> "$GITHUB_ENV"
-          echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$fixture_key" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run browser acceptance
+        run: |
+          source <(supabase status -o env)
+          fixture_key="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          test -n "$fixture_key"
+          echo "::add-mask::$fixture_key"
+          SUPABASE_TEST_SERVICE_ROLE_KEY="$fixture_key" npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-verification
           path: test-results/
           if-no-files-found: ignore
-
-  attach-screenshots:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/foundation'
-    needs: verify
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: browser-verification
-          path: /tmp/gnosis-screenshot
-      - name: Commit desktop and mobile review images
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p docs/implementation/screenshots
-          cp /tmp/gnosis-screenshot/screenshots/dashboard-desktop.png docs/implementation/screenshots/
-          cp /tmp/gnosis-screenshot/screenshots/dashboard-mobile.png docs/implementation/screenshots/
-          git add -- docs/implementation/screenshots/dashboard-desktop.png docs/implementation/screenshots/dashboard-mobile.png
-          if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Attach verified desktop and mobile dashboard captures'
-          gh auth setup-git
-          git push origin HEAD:refs/heads/phase-1/foundation
