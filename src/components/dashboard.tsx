@@ -1,0 +1,122 @@
+import Link from 'next/link';
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  ChartNoAxesCombined,
+  CircleAlert,
+  Layers3,
+  PieChart,
+  Users,
+  WalletCards,
+} from 'lucide-react';
+import { Card } from './ui/card';
+
+const metrics = [
+  ['Total students', 'Student registry pending', Users],
+  ['Active batches', 'Batch registry pending', Layers3],
+  ['Fee collections', 'Billing module pending', WalletCards],
+  ['Pending dues', 'Billing module pending', CircleAlert],
+  ['Today’s attendance', 'Attendance module pending', CalendarCheck],
+] as const;
+const actions = [
+  ['Add student', '/students'],
+  ['Create batch', '/batches'],
+  ['Mark attendance', '/attendance'],
+  ['Collect fee', '/fees'],
+  ['Create examination', '/exams'],
+  ['Send announcement', '/communications'],
+] as const;
+
+export function DashboardOverview() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {metrics.map(([title, note, Icon]) => (
+          <Card key={title} className="p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
+                <Icon size={17} aria-hidden />
+              </span>
+              <h2 className="text-sm font-semibold">{title}</h2>
+            </div>
+            <p className="text-2xl font-bold tabular-nums" aria-label="Not available">
+              —
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.65fr_1fr_1fr]">
+        <Card>
+          <h2 className="font-bold">Revenue overview</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Cash collected by period</p>
+          <div className="mt-4 grid min-h-44 place-items-center rounded-lg border border-dashed border-field p-4 text-center">
+            <div>
+              <ChartNoAxesCombined className="mx-auto mb-2 text-primary" aria-hidden />
+              <p className="text-sm font-semibold">No revenue data available</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Confirmed payments will appear here.
+              </p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <h2 className="font-bold">Students by class</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Active students by grade</p>
+          <div className="mt-4 grid min-h-44 place-items-center rounded-lg border border-dashed border-field p-4 text-center">
+            <div>
+              <PieChart className="mx-auto mb-2 text-primary" aria-hidden />
+              <p className="text-sm font-semibold">No class data available</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="md:col-span-2 xl:col-span-1">
+          <h2 className="mb-2 font-bold">Quick actions</h2>
+          <ul className="divide-y divide-border">
+            {actions.map(([title, href]) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-sm text-sm font-semibold text-primary"
+                >
+                  {title}
+                  <ArrowUpRight size={15} aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <h2 className="mb-3 font-bold">Upcoming activities</h2>
+          <div className="overflow-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  <th scope="col" className="rounded-l-md p-3">
+                    Activity
+                  </th>
+                  <th scope="col" className="rounded-r-md p-3">
+                    Date
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colSpan={2} className="px-3 py-5 text-muted-foreground">
+                    No scheduled activities available.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card>
+          <h2 className="mb-3 font-bold">Recent activity</h2>
+          <p className="py-5 text-sm text-muted-foreground">No recent activity available.</p>
+        </Card>
+      </div>
+    </div>
+  );
+}
