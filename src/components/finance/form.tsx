@@ -41,13 +41,14 @@ export function FinanceForm({
   const selected = values.target_id;
   const cashDate = values.on_day ?? fields.find((field) => field.name === 'on_day')?.value ?? '';
   let remaining = amount.success ? amount.data : 0;
-  const preview = (allocation ?? [])
-    .filter((row) => row.date <= cashDate && (!selected || selected === row.id))
-    .flatMap((row) => {
-      const applied = Math.min(remaining, row.due);
-      remaining -= applied;
-      return applied > 0 ? [{ ...row, applied }] : [];
-    });
+  const preview: { id: string; number: string; applied: number }[] = [];
+  for (const invoice of allocation ?? []) {
+    if (invoice.date > cashDate || (selected && selected !== invoice.id)) continue;
+    const applied = Math.min(remaining, invoice.due);
+    if (applied > 0) preview.push({ id: invoice.id, number: invoice.number, applied });
+    remaining -= applied;
+    if (remaining === 0) break;
+  }
 
   if (state.saved)
     return (
