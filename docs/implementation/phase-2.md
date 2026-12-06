@@ -7,8 +7,9 @@ Phase 2 introduces tenant-scoped student identity, status and archive history, t
 1. Apply migrations to a disposable Supabase stack. Invite and configure a synthetic administrator with MFA.
 2. Create two synthetic batches and a student. Enrol the student in the first batch, close the placement, and rejoin after a gap. Compare the roster for the last active day, a gap day, and the rejoin day.
 3. Review a transfer between batches. A rejected destination leaves the original enrolment intact.
-4. Download the CSV or XLSX template. Preview an import using synthetic student identities, confirm selections, and repeat the import to exercise duplicate detection.
-5. Confirm scope and owner review of the import preview and rejoin before moving to Finance.
+4. Preview a batch closure and verify that the confirmed list matches its resulting roster.
+5. Download the CSV or XLSX template. Preview an import using synthetic student identities, confirm selections, and repeat the import to exercise duplicate detection.
+6. Confirm scope and owner review of the import preview and rejoin before moving to Finance.
 
 ## Database integrity
 

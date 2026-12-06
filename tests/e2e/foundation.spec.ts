@@ -202,10 +202,16 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-03-20');
   await expect(page.getByRole('table').getByRole('link', { name: 'Demo student' })).toBeVisible();
+  await mkdir('test-results/screenshots', { recursive: true });
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-2-roster-desktop.png',
+    fullPage: true,
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('link', { name: 'Demo student' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: 'test-results/screenshots/phase-2-roster-mobile.png' });
 });
 
 test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({
@@ -219,6 +225,11 @@ test('XLSX import previews synthetic identities and skips an existing code on a 
     .setInputFiles('tests/e2e/fixtures/students.xlsx');
   await page.getByRole('button', { name: 'Preview import' }).click();
   await expect(page.getByText('SYNTHETIC-XLSX · Synthetic imported student')).toBeVisible();
+  await mkdir('test-results/screenshots', { recursive: true });
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-2-import-preview.png',
+    fullPage: true,
+  });
   await page.getByRole('button', { name: 'Confirm selected import' }).click();
   await expect(page.getByRole('status')).toContainText('1 created, 0 updated');
   await page

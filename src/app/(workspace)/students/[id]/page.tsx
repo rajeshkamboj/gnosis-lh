@@ -98,9 +98,12 @@ export default async function StudentProfile({
     param(search, 'view') ||
     (param(search, 'destination') || param(search, 'transfer') ? 'enrolments' : 'overview');
   const active = history.filter((e) => rosterStatus(e, today) === 'Active');
-  const releaseCount = history.filter(
-    (e) => !e.cancelled && (!e.closed_on || e.closed_on > today),
-  ).length;
+  const releaseRows = history.filter((e) => !e.cancelled && (!e.closed_on || e.closed_on > today));
+  const releaseCount = releaseRows.length;
+  const releaseKey = releaseRows
+    .map((e) => e.id + ':' + e.revision)
+    .sort()
+    .join(',');
   return (
     <div className="space-y-4">
       <PageHeading
@@ -368,7 +371,7 @@ export default async function StudentProfile({
                   id: row.id,
                   revision: String(row.revision),
                   end_on: today,
-                  affected_count: String(releaseCount),
+                  affected: releaseKey,
                 }}
                 fields={[changeReason]}
                 review={

@@ -23,7 +23,7 @@ const allowedMessages = new Set([
   'Student changed',
   'Batch changed',
   'Choose a valid last active date and reason',
-  'Resolve all enrolments extending past this closing date first',
+  'Closure preview changed. Review the current enrolments again',
   'Choose a future effective date within the batch lifetime',
   'Choose an effective date within the batch lifetime',
   'Only future placements can be cancelled',

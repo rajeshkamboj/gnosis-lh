@@ -158,6 +158,7 @@ declare
   plan public.fee_plans;
   start_on date := (p->>'start_on')::date;
   end_on date := (p->>'end_on')::date;
+  affected text;
   reason text := nullif(btrim(p->>'reason'),'');
   rate integer := (p->>'monthly_paise')::integer;
   expected integer := (p->>'revision')::integer;
@@ -210,10 +211,10 @@ begin
       values(p_institute,target,actor,student.status,new_status,reason,today);
   when 'student_release' then
     select * into strict student from public.students where institute_id=p_institute and id=target and revision=expected;
-    if end_on is null or end_on<>today or reason is null or
-      (p->>'affected_count')::integer is distinct from (select count(*)::integer from public.enrolments e
-        where e.institute_id=p_institute and e.student_id=target and not e.cancelled and
-        (e.closed_on is null or e.closed_on>today)) then
+    select coalesce(string_agg(e.id::text||':'||e.revision::text,',' order by e.id),'') into affected
+      from public.enrolments e where e.institute_id=p_institute and e.student_id=target and not e.cancelled
+        and (e.closed_on is null or e.closed_on>today);
+    if end_on is null or end_on<>today or reason is null or affected is distinct from p->>'affected' then
       raise exception 'Release preview changed. Review the current enrolments again';
     end if;
     for old_enrolment in select * from public.enrolments e
@@ -256,10 +257,28 @@ begin
     if end_on is null or reason is null or end_on < greatest(today,batch.start_date) then
       raise exception 'Choose a valid last active date and reason';
     end if;
-    if exists (select 1 from public.enrolments where institute_id=p_institute and batch_id=target
-      and not cancelled and (closed_on is null or closed_on > end_on)) then
-      raise exception 'Resolve all enrolments extending past this closing date first';
+    select coalesce(string_agg(e.id::text||':'||e.revision::text,',' order by e.id),'') into affected
+      from public.enrolments e where e.institute_id=p_institute and e.batch_id=target and not e.cancelled
+        and (e.closed_on is null or e.closed_on>end_on);
+    if affected is distinct from p->>'affected' then
+      raise exception 'Closure preview changed. Review the current enrolments again';
     end if;
+    -- Later modules replace this standalone closure with a linked impact review.
+    if affected<>'' and (to_regclass('public.attendance') is not null or to_regclass('public.exam_participants') is not null
+      or to_regclass('public.fee_invoices') is not null) then
+      raise exception 'Use the historical correction procedure for linked modules';
+    end if;
+    for old_enrolment in select * from public.enrolments e
+      where e.institute_id=p_institute and e.batch_id=target and not e.cancelled
+      and (e.closed_on is null or e.closed_on>end_on) order by e.id
+    loop
+      update public.enrolments set cancelled=old_enrolment.joined_on>end_on,
+        closed_on=case when old_enrolment.joined_on<=end_on then end_on end,close_reason=reason,
+        revision=revision+1 where id=old_enrolment.id;
+      insert into public.audit_logs(institute_id,actor_id,action,entity_id,reason,change_summary)
+        values(p_institute,actor,'registry.batch_close.enrolment',old_enrolment.id,reason,
+          jsonb_build_object('previous_closed_on',old_enrolment.closed_on,'batch_closing_on',end_on));
+    end loop;
     update public.batches set closing_date=end_on,revision=revision+1 where id=target;
   when 'fee_plan' then
     select * into strict batch from public.batches where institute_id=p_institute and id=target;
@@ -345,6 +364,11 @@ begin
           raise exception 'Last active day falls after batch closure';
         end if;
         update public.enrolments set closed_on=end_on,close_reason=reason,revision=revision+1 where id=target;
+        if p_action='transfer' then
+          insert into public.audit_logs(institute_id,actor_id,action,entity_id,reason,change_summary)
+            values(p_institute,actor,'registry.transfer.source',target,reason,
+              jsonb_build_object('previous_closed_on',old_enrolment.closed_on,'closed_on',end_on));
+        end if;
       end if;
     end if;
     if p_action in ('enrol','transfer') then

@@ -102,12 +102,17 @@ export default async function BatchProfile({
     closeDate.success
       ? db
           .from('enrolments')
-          .select('id', { count: 'exact', head: true })
+          .select('id,revision,joined_on,students!inner(name)', { count: 'exact' })
           .eq('institute_id', id)
           .eq('batch_id', batch.id)
           .eq('cancelled', false)
           .or('closed_on.is.null,closed_on.gt.' + closeDate.data)
-      : Promise.resolve({ count: null, error: null }),
+          .order('id')
+          .overrideTypes<
+            { id: string; revision: number; joined_on: string; students: { name: string } }[],
+            { merge: false }
+          >()
+      : Promise.resolve({ count: null, error: null, data: null }),
   ]);
   if (roster.error || plans.error || sessions.error || affected.error)
     throw new Error('Batch data unavailable');
@@ -276,28 +281,47 @@ export default async function BatchProfile({
                 </Button>
               </form>
               {closeDate.success &&
-                (affected.count ? (
+                (affected.count !== (affected.data?.length ?? 0) ? (
                   <p className="text-sm text-destructive">
-                    Resolve {affected.count} enrolment(s) that run past this date before closing the
-                    batch.
+                    The complete impact list is unavailable. Reload the preview.
                   </p>
                 ) : (
-                  <RegistryForm
-                    key={closeDate.data}
-                    action="batch_close"
-                    hidden={{
-                      id: batch.id,
-                      revision: String(batch.revision),
-                      end_on: closeDate.data,
-                    }}
-                    fields={[changeReason]}
-                    review={
-                      'No enrolments extend beyond ' +
-                      closeDate.data +
-                      '. This will be the last active day.'
-                    }
-                    submit="Confirm batch closure"
-                  />
+                  <>
+                    {!!affected.data?.length && (
+                      <ul className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border">
+                        {affected.data.map((row) => (
+                          <li key={row.id} className="flex justify-between gap-3 p-3 text-sm">
+                            <span>{row.students.name}</span>
+                            <span className="text-muted-foreground">
+                              {row.joined_on > closeDate.data
+                                ? 'Cancel scheduled enrolment'
+                                : 'Set last active day'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <RegistryForm
+                      key={closeDate.data}
+                      action="batch_close"
+                      hidden={{
+                        id: batch.id,
+                        revision: String(batch.revision),
+                        end_on: closeDate.data,
+                        affected: (affected.data ?? [])
+                          .map((row) => row.id + ':' + row.revision)
+                          .join(','),
+                      }}
+                      fields={[changeReason]}
+                      review={
+                        closeDate.data +
+                        ' will be the last active day. ' +
+                        (affected.count ?? 0) +
+                        ' enrolment(s) will be updated in the same transaction.'
+                      }
+                      submit="Confirm batch closure"
+                    />
+                  </>
                 ))}
             </Card>
           )}

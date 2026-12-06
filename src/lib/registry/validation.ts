@@ -92,14 +92,19 @@ export const commands = {
   student_release: z.object({
     ...identity,
     end_on: dateSchema,
-    affected_count: z.string().regex(/^\d+$/).transform(Number),
+    affected: z.string().max(50_000),
     reason,
   }),
   student_archive: z.object({ ...identity, reason }),
   batch_create: z.object({ ...batch, start_on: dateSchema, monthly_paise: money }),
   batch_edit: z.object({ ...batch, ...identity }),
   batch_archive: z.object({ ...identity, reason }),
-  batch_close: z.object({ ...identity, end_on: dateSchema, reason }),
+  batch_close: z.object({
+    ...identity,
+    end_on: dateSchema,
+    affected: z.string().max(50_000),
+    reason,
+  }),
   schedule: z
     .object({
       id: z.uuid(),

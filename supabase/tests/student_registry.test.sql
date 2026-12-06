@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(14);
+select plan(17);
 
 insert into auth.users(id,email) values ('10000000-0000-4000-8000-000000000011','registry-a@example.test');
 insert into public.profiles(id,display_name) values ('10000000-0000-4000-8000-000000000011','Registry test');
@@ -67,5 +67,16 @@ select lives_ok($$select registry_command(e.institute_id,'date_correction',
   jsonb_build_object('id',e.id,'revision',e.revision,'start_on','2026-01-02','end_on','2026-02-11','reason','Synthetic historical correction'))
   from public.enrolments e where e.closed_on='2026-02-12'$$,
   'closed enrolment dates can be corrected before linked modules are installed');
+select throws_ok($$select registry_command(b.institute_id,'batch_close',jsonb_build_object(
+  'id',b.id,'revision',b.revision,'end_on',current_date+7,'reason','Synthetic closure','affected','stale'))
+  from public.batches b$$, 'P0001','Closure preview changed. Review the current enrolments again',
+  'batch close rejects a stale impact preview');
+select lives_ok($$select registry_command(b.institute_id,'batch_close',jsonb_build_object(
+  'id',b.id,'revision',b.revision,'end_on',current_date+7,'reason','Synthetic closure','affected',
+  (select string_agg(e.id::text||':'||e.revision::text,',' order by e.id)
+    from public.enrolments e where e.batch_id=b.id and e.closed_on is null)))
+  from public.batches b$$, 'batch closure saves the reviewed changes atomically');
+select is((select count(*) from public.enrolments where closed_on=current_date+7),
+  1::bigint,'batch closure applies the inclusive last active date to the open enrolment');
 select * from finish();
 rollback;
