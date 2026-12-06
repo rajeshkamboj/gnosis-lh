@@ -144,8 +144,8 @@ export default async function Batches({ searchParams }: { searchParams: Promise<
               </Link>,
               b.subject,
               b.grade,
-              days?.join(' / ') || '-',
-              plan ? rupees(plan.monthly_paise) : '-',
+              days?.join(' / ') || '—',
+              plan ? rupees(plan.monthly_paise) : '—',
               <Status key="state" value={state} />,
             ],
           };

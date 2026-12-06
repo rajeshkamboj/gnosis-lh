@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState, useRef } from 'react';
+import { startTransition, useActionState, useRef, useState } from 'react';
+import { workbookToCsv } from '@/lib/registry/xlsx';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { reviewImport } from '@/lib/registry/import';
@@ -9,35 +10,64 @@ import { columns } from '@/lib/registry/csv';
 export function StudentImport() {
   const [state, dispatch, pending] = useActionState(reviewImport, {});
   const selected = useRef<File | null>(null);
-  const importAction = (form: FormData) => {
-    if (selected.current) form.set('file', selected.current);
-    dispatch(form);
+  const [converting, setConverting] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const importAction = async (form: FormData) => {
+    setFileError('');
+    setConverting(true);
+    try {
+      const file = selected.current;
+      if (file) {
+        form.set(
+          'file',
+          file.name.toLowerCase().endsWith('.xlsx') ? await workbookToCsv(file) : file,
+        );
+      }
+      startTransition(() => dispatch(form));
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : 'Could not read this workbook.');
+    } finally {
+      setConverting(false);
+    }
   };
   return (
     <form action={importAction} className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Upload up to 100 identities per file. Existing enrolments, balances and receipts are handled
-        separately.
+        Upload a CSV or XLSX file with up to 100 student identities. Existing enrolments, balances
+        and receipts are handled separately.
       </p>
       <a
         className="text-sm font-semibold text-primary underline"
-        download="gnosish-student-template.csv"
+        download="gnosislh-student-template.csv"
         href={'data:text/csv;charset=utf-8,' + encodeURIComponent(columns.join(',') + '\r\n')}
       >
         Download CSV template
       </a>
+      <a
+        className="ml-4 text-sm font-semibold text-primary underline"
+        href="/templates/students.xlsx"
+        download
+      >
+        Download XLSX template
+      </a>
       <label className="block text-sm font-medium">
-        Student CSV file
+        Student CSV or XLSX file
         <Input
           type="file"
           name="file"
-          accept=".csv,text/csv"
+          accept=".csv,.xlsx"
+          disabled={converting || pending}
           onChange={(event) => {
             selected.current = event.target.files?.[0] ?? null;
           }}
           className="mt-1"
         />
       </label>
+      {fileError && (
+        <p role="alert" className="text-sm text-destructive">
+          {fileError}
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="text-sm text-destructive">
           {state.error}
@@ -56,11 +86,11 @@ export function StudentImport() {
             {state.rows.map((row) => (
               <li className="space-y-1 p-3 text-sm" key={row.number}>
                 <p className="font-semibold">
-                  {row.code || 'Missing student ID'} � {row.name || 'Missing name'}
+                  {row.code || 'Missing student ID'} · {row.name || 'Missing name'}
                 </p>
                 <p className="text-muted-foreground">
-                  Row {row.number} � {row.state}
-                  {row.message ? ' � ' + row.message : ''}
+                  Row {row.number} · {row.state}
+                  {row.message ? ' · ' + row.message : ''}
                 </p>
                 {(row.state === 'Existing' || row.state === 'Review') && (
                   <label className="inline-flex min-h-11 items-center gap-2">
@@ -76,7 +106,13 @@ export function StudentImport() {
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" name="intent" value="preview" variant="outline" disabled={pending}>
+        <Button
+          type="submit"
+          name="intent"
+          value="preview"
+          variant="outline"
+          disabled={pending || converting}
+        >
           Preview import
         </Button>
         {state.rows && (
@@ -84,7 +120,7 @@ export function StudentImport() {
             type="submit"
             name="intent"
             value="commit"
-            disabled={pending || state.rows.some((row) => row.state === 'Invalid')}
+            disabled={pending || converting || state.rows.some((row) => row.state === 'Invalid')}
           >
             Confirm selected import
           </Button>

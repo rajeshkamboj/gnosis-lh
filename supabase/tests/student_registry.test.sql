@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(14);
 
 insert into auth.users(id,email) values ('10000000-0000-4000-8000-000000000011','registry-a@example.test');
 insert into public.profiles(id,display_name) values ('10000000-0000-4000-8000-000000000011','Registry test');
@@ -10,6 +10,9 @@ insert into public.institutes(id,name) values
 insert into public.institute_members(institute_id,profile_id,role) values
   ('20000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000011','administrator');
 
+insert into public.batches(institute_id,name,subject,grade,start_date)
+  values('20000000-0000-4000-8000-000000000012','Tenant B only','Synthetic',6,'2026-01-01');
+
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"10000000-0000-4000-8000-000000000011","aal":"aal1"}';
 select throws_ok($$select registry_command('20000000-0000-4000-8000-000000000011','batch_create','{}')$$,
@@ -17,6 +20,7 @@ select throws_ok($$select registry_command('20000000-0000-4000-8000-000000000011
 set local "request.jwt.claims" = '{"sub":"10000000-0000-4000-8000-000000000011","aal":"aal2"}';
 select throws_ok($$select registry_command('20000000-0000-4000-8000-000000000012','batch_create','{}')$$,
   '42501',null,'tenant B command is denied');
+select is((select count(*) from public.batches where name='Tenant B only'),0::bigint,'cross-tenant batches are hidden');
 select lives_ok($$select registry_command('20000000-0000-4000-8000-000000000011','student_create',
   '{"public_code":"DEMO-1","name":"Synthetic Learner","father_name":"Synthetic Guardian","birth_date":"2014-01-01","school":"Demo School","grade":6,"whatsapp":"+919000000000","admission_date":"2026-01-01"}')$$,
   'student with required fields is saved');
@@ -59,5 +63,9 @@ select results_eq(
     from (values ('2026-02-12'::date),('2026-02-13'::date),('2026-03-20'::date)) as v(service_day) order by 1$$,
   $$values ('2026-02-12'::date,1::bigint),('2026-02-13'::date,0::bigint),('2026-03-20'::date,1::bigint)$$,
   'inclusive closing date, inactive gap and separate rejoin are preserved');
+select lives_ok($$select registry_command(e.institute_id,'date_correction',
+  jsonb_build_object('id',e.id,'revision',e.revision,'start_on','2026-01-02','end_on','2026-02-11','reason','Synthetic historical correction'))
+  from public.enrolments e where e.closed_on='2026-02-12'$$,
+  'closed enrolment dates can be corrected before linked modules are installed');
 select * from finish();
 rollback;

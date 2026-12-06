@@ -34,7 +34,10 @@ export function Placement({
   const batch = batches.find((b) => b.id === batchId);
   const source = history.find((row) => row.id === param(params, 'transfer'));
   const isTransfer = !!source;
-  const requestedDate = joined.success ? joined.data : today;
+  const tomorrow = new Date(Date.parse(today + 'T00:00:00Z') + 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const requestedDate = joined.success ? joined.data : isTransfer ? tomorrow : today;
   const selectedPlan =
     batch && plans.find((p) => p.batch_id === batch.id && p.effective_from <= requestedDate);
   const plan =
@@ -47,7 +50,12 @@ export function Placement({
   const details: Field[] = [
     ...(isTransfer
       ? [
-          { name: 'end_on', label: 'Last active day in previous batch', type: 'date' } as const,
+          {
+            name: 'end_on',
+            label: 'Last active day in previous batch',
+            type: 'date',
+            defaultValue: today,
+          } as const,
           changeReason,
           {
             name: 'same_day_confirmed',
@@ -57,7 +65,7 @@ export function Placement({
           } as const,
         ]
       : []),
-    { name: 'monthly_paise', label: 'Monthly fee override (?)', required: false },
+    { name: 'monthly_paise', label: 'Monthly fee override (₹)', required: false },
     { name: 'override_reason', label: 'Fee override reason', required: false },
   ];
   return (

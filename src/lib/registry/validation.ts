@@ -116,6 +116,7 @@ export const commands = {
   fee_plan: z.object({ id: z.uuid(), start_on: dateSchema, monthly_paise: money }),
   enrol: z.object({ ...placement, student_id: z.uuid() }),
   close: z.object({ ...identity, end_on: dateSchema, reason }),
+  date_correction: z.object({ ...identity, start_on: dateSchema, end_on: dateSchema, reason }),
   cancel: z.object({ ...identity, reason }),
   transfer: z.object({
     ...identity,

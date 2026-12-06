@@ -174,7 +174,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.goto('/students/new');
   await page.getByLabel('Student ID').fill('SYNTHETIC-1');
   await page.getByLabel('Full name').fill('Demo student');
-  await page.getByLabel('Father's name').fill('Demo parent');
+  await page.getByLabel('Father’s name').fill('Demo parent');
   await page.getByLabel('Date of birth').fill('2015-01-01');
   await page.getByLabel('Admission date').fill('2026-01-01');
   await page.getByLabel('School').fill('Demo school');
@@ -206,4 +206,26 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('link', { name: 'Demo student' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({
+  page,
+}) => {
+  await openLink(page, await createUser(true));
+  await enroll(page);
+  await page.goto('/students/import');
+  await page
+    .getByLabel('Student CSV or XLSX file')
+    .setInputFiles('tests/e2e/fixtures/students.xlsx');
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await expect(page.getByText('SYNTHETIC-XLSX · Synthetic imported student')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm selected import' }).click();
+  await expect(page.getByRole('status')).toContainText('1 created, 0 updated');
+  await page
+    .getByLabel('Student CSV or XLSX file')
+    .setInputFiles('tests/e2e/fixtures/students.xlsx');
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await expect(page.getByLabel('Update this record')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm selected import' }).click();
+  await expect(page.getByRole('alert')).toContainText('no selected changes');
 });

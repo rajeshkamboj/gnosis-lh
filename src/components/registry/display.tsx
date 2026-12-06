@@ -94,7 +94,7 @@ export function Pagination({
         </Button>
       )}
       <p className="text-muted-foreground">
-        Page {page} of {pages} � {count} records
+        Page {page} of {pages} · {count} records
       </p>
       {page < pages && (
         <Button asChild variant="outline">
@@ -108,7 +108,7 @@ export function Pagination({
 export const studentFields = (row?: Student): Field[] => [
   ...(!row ? [{ name: 'public_code', label: 'Student ID' }] : []),
   { name: 'name', label: 'Full name', defaultValue: row?.name },
-  { name: 'father_name', label: 'Father's name', defaultValue: row?.father_name },
+  { name: 'father_name', label: 'Father’s name', defaultValue: row?.father_name },
   { name: 'birth_date', label: 'Date of birth', type: 'date', defaultValue: row?.birth_date },
   {
     name: 'admission_date',
@@ -154,7 +154,7 @@ export const batchFields = (row?: Batch): Field[] => [
     ? []
     : [
         { name: 'start_on', label: 'First active day', type: 'date' } as const,
-        { name: 'monthly_paise', label: 'Monthly fee (?)' },
+        { name: 'monthly_paise', label: 'Monthly fee (₹)' },
       ]),
 ];
 

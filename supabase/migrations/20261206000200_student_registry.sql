@@ -4,6 +4,7 @@ create extension if not exists btree_gist with schema extensions;
 set local search_path = public, extensions;
 
 alter table public.audit_logs add column entity_id uuid;
+alter table public.audit_logs add column change_summary jsonb;
 alter table public.audit_logs add column reason text check (length(reason) <= 500);
 
 create table public.students (
@@ -300,6 +301,35 @@ begin
         (select min(s.effective_from)-1 from public.batch_sessions s
           where s.institute_id=p_institute and s.batch_id=target and s.weekday=day
           and s.effective_from > start_on));
+  when 'date_correction' then
+    -- Later downstream migrations must replace this standalone correction with their linked checks.
+    if to_regclass('public.attendance') is not null or to_regclass('public.exam_participants') is not null
+      or to_regclass('public.fee_invoices') is not null then
+      raise exception 'Use the historical correction procedure for linked modules';
+    end if;
+    select * into strict old_enrolment from public.enrolments e where e.institute_id=p_institute
+      and e.id=target and e.revision=expected and not e.cancelled;
+    if old_enrolment.closed_on is null or old_enrolment.closed_on>=today then
+      raise exception 'Only a closed enrolment can be corrected';
+    end if;
+    select * into strict batch from public.batches where institute_id=p_institute and id=old_enrolment.batch_id;
+    select * into strict student from public.students where institute_id=p_institute and id=old_enrolment.student_id;
+    select * into strict previous_term from public.enrolment_terms t where t.institute_id=p_institute
+      and t.enrolment_id=target order by t.effective_from limit 1;
+    select * into strict plan from public.fee_plans f where f.institute_id=p_institute and f.id=previous_term.fee_plan_id;
+    if start_on is null or end_on is null or reason is null or end_on>=today or end_on<start_on
+      or start_on<greatest(student.admission_date,batch.start_date,plan.effective_from)
+      or (batch.closing_date is not null and end_on>batch.closing_date)
+      or (previous_term.effective_through is not null and start_on>previous_term.effective_through) then
+      raise exception 'Corrected dates must stay within the batch lifetime, admission and agreed terms';
+    end if;
+    update public.enrolments set joined_on=start_on,closed_on=end_on,revision=revision+1 where id=target;
+    update public.enrolment_terms set effective_from=start_on where id=previous_term.id;
+    insert into public.audit_logs(institute_id,actor_id,action,entity_id,reason,change_summary)
+      values(p_institute,actor,'registry.date_correction',target,reason,jsonb_build_object(
+        'previous_joined_on',old_enrolment.joined_on,'previous_closed_on',old_enrolment.closed_on,
+        'joined_on',start_on,'closed_on',end_on));
+    return target;
   when 'enrol','transfer','close','cancel' then
     if p_action <> 'enrol' then
       select * into strict old_enrolment from public.enrolments where institute_id=p_institute

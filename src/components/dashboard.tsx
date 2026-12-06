@@ -16,7 +16,7 @@ const metrics = [
   ['Active batches', 'Active on the institute date', Layers3],
   ['Fee collections', 'Billing module pending', WalletCards],
   ['Pending dues', 'Billing module pending', CircleAlert],
-  ['Today's attendance', 'Attendance module pending', CalendarCheck],
+  ['Today’s attendance', 'Attendance module pending', CalendarCheck],
 ] as const;
 const actions = [
   ['Add student', '/students/new'],
@@ -49,7 +49,7 @@ export function DashboardOverview({
               className="text-2xl font-bold tabular-nums"
               aria-label={index > 1 ? 'Not available' : undefined}
             >
-              -
+              —
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{note}</p>
           </Card>

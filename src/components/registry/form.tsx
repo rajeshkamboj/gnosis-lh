@@ -119,7 +119,7 @@ export function RegistryForm({
         </p>
       )}
       <Button type="submit" disabled={pending}>
-        {pending ? 'Saving.' : submit}
+        {pending ? 'Saving…' : submit}
       </Button>
     </form>
   );

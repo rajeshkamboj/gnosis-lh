@@ -105,7 +105,7 @@ export default async function StudentProfile({
     <div className="space-y-4">
       <PageHeading
         title={row.name}
-        subtitle={row.public_code + ' � Grade ' + row.grade + ' � ' + row.school}
+        subtitle={row.public_code + ' · Grade ' + row.grade + ' · ' + row.school}
         actions={
           <>
             <Status value={row.archived_at ? 'Archived' : row.status} />
@@ -178,19 +178,55 @@ export default async function StudentProfile({
                   </Link>,
                   e.id.slice(0, 8).toUpperCase(),
                   e.joined_on,
-                  e.closed_on ?? '-',
-                  term ? rupees(term.monthly_paise) : '-',
+                  e.closed_on ?? '—',
+                  term ? rupees(term.monthly_paise) : '—',
                   <Status key="state" value={rosterStatus(e, today)} />,
                 ],
               };
             })}
           />
           {history
+            .filter((e) => !e.cancelled && e.closed_on && e.closed_on < today)
+            .map((e) => (
+              <details
+                key={'correction-' + e.id + '-' + e.revision}
+                className="rounded-xl border border-border bg-card p-5"
+              >
+                <summary className="cursor-pointer text-sm font-semibold">
+                  Correct historical dates · {batches.find((b) => b.id === e.batch_id)?.name} ·{' '}
+                  {e.joined_on}
+                </summary>
+                <div className="mt-4">
+                  <RegistryForm
+                    action="date_correction"
+                    hidden={{ id: e.id, revision: String(e.revision) }}
+                    fields={[
+                      {
+                        name: 'start_on',
+                        label: 'Corrected joining date',
+                        type: 'date',
+                        defaultValue: e.joined_on,
+                      },
+                      {
+                        name: 'end_on',
+                        label: 'Corrected last active day',
+                        type: 'date',
+                        defaultValue: e.closed_on ?? undefined,
+                      },
+                      changeReason,
+                    ]}
+                    review="Review the original period above. Saving updates date eligibility and records the previous dates in the audit trail."
+                    submit="Save historical correction"
+                  />
+                </div>
+              </details>
+            ))}
+          {history
             .filter((e) => !e.cancelled && (!e.closed_on || e.closed_on >= today))
             .map((e) => (
               <Card key={e.id + '-' + e.revision} className="space-y-4">
                 <h2 className="font-bold">
-                  {batches.find((b) => b.id === e.batch_id)?.name} � {e.joined_on}
+                  {batches.find((b) => b.id === e.batch_id)?.name} · {e.joined_on}
                 </h2>
                 {e.joined_on > today ? (
                   <RegistryForm
@@ -241,7 +277,7 @@ export default async function StudentProfile({
                           )
                           .map((plan) => ({
                             value: plan.id,
-                            label: plan.effective_from + ' � ' + rupees(plan.monthly_paise),
+                            label: plan.effective_from + ' · ' + rupees(plan.monthly_paise),
                           })),
                       },
                     ]}
@@ -266,7 +302,7 @@ export default async function StudentProfile({
               <h2 className="mb-3 font-bold">Student details</h2>
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 {[
-                  ['Father's name', row.father_name],
+                  ['Father’s name', row.father_name],
                   ['Date of birth', row.birth_date],
                   ['Admission date', row.admission_date],
                   ['WhatsApp', row.whatsapp],
@@ -292,7 +328,7 @@ export default async function StudentProfile({
                       <Link className="text-primary" href={'/batches/' + e.batch_id}>
                         {batches.find((b) => b.id === e.batch_id)?.name ?? 'Batch'}
                       </Link>{' '}
-                      � Joined {e.joined_on}
+                      · Joined {e.joined_on}
                     </li>
                   ))}
                 </ul>
@@ -349,7 +385,7 @@ export default async function StudentProfile({
               action="student_archive"
               hidden={{ id: row.id, revision: String(row.revision) }}
               fields={[changeReason]}
-              review="Archiving changes registry visibility and preserves the student's dated enrolment history."
+              review="Archiving changes registry visibility and preserves the student’s dated enrolment history."
               submit={row.archived_at ? 'Restore visibility' : 'Confirm archive'}
             />
           </Card>

@@ -138,7 +138,7 @@ export default async function BatchProfile({
     <div className="space-y-4">
       <PageHeading
         title={batch.name}
-        subtitle={batch.subject + ' � Grade ' + batch.grade}
+        subtitle={batch.subject + ' · Grade ' + batch.grade}
         actions={
           <>
             <Status value={state} />
@@ -178,7 +178,7 @@ export default async function BatchProfile({
                 s.start_time.slice(0, 5),
                 s.end_time.slice(0, 5),
                 s.effective_from,
-                s.effective_through ?? '-',
+                s.effective_through ?? '—',
               ],
             }))}
           />
@@ -223,7 +223,7 @@ export default async function BatchProfile({
               hidden={{ id: batch.id }}
               fields={[
                 { name: 'start_on', label: 'Effective from', type: 'date' },
-                { name: 'monthly_paise', label: 'Monthly fee (?)' },
+                { name: 'monthly_paise', label: 'Monthly fee (₹)' },
               ]}
               review="Applies to new enrolments from the effective date. Existing agreed terms stay in place."
               submit="Publish plan"
@@ -236,7 +236,7 @@ export default async function BatchProfile({
             <h2 className="font-bold">Batch details</h2>
             <p className="text-sm text-muted-foreground">
               First active day {batch.start_date}
-              {batch.closing_date ? ' � Last active day ' + batch.closing_date : ''}
+              {batch.closing_date ? ' · Last active day ' + batch.closing_date : ''}
             </p>
             <RegistryForm
               key={batch.revision}
@@ -340,8 +340,8 @@ export default async function BatchProfile({
                   e.students.public_code,
                   e.id.slice(0, 8).toUpperCase(),
                   e.joined_on,
-                  e.closed_on ?? '-',
-                  term ? rupees(term.monthly_paise) : '-',
+                  e.closed_on ?? '—',
+                  term ? rupees(term.monthly_paise) : '—',
                 ],
               };
             })}
