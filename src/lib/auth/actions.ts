@@ -35,7 +35,7 @@ export async function beginAuthenticator() {
   return { id: data.id, secret: data.totp.secret };
 }
 
-export async function verifyAuthenticator(factor: string, value: string) {
+export async function verifyAuthenticator(factor: string, value: string, purpose?: 'finance') {
   const id = factorSchema.safeParse(factor);
   const code = codeSchema.safeParse(value);
   if (!id.success || !code.success) return { error: 'Enter the six-digit code.' };
@@ -46,7 +46,7 @@ export async function verifyAuthenticator(factor: string, value: string) {
     code: code.data,
   });
   if (error) return { error: 'The code could not be verified. Try the current code.' };
-  redirect('/dashboard');
+  redirect(purpose === 'finance' ? '/fees' : '/dashboard');
 }
 
 export async function signOut() {

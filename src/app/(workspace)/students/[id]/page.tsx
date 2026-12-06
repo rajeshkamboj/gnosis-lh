@@ -129,6 +129,9 @@ export default async function StudentProfile({
             </Button>
           );
         })}
+        <Button asChild variant="outline">
+          <Link href={'/fees?student=' + row.id}>Fee ledger</Link>
+        </Button>
       </nav>
       {mode === 'edit' ? (
         <Card>

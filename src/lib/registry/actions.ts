@@ -36,6 +36,8 @@ const allowedMessages = new Set([
   'Fee plan changed. Review the agreed terms again',
   'Explain the fee override',
   'Last active day falls after batch closure',
+  'This enrolment has posted fees in the affected dates. A linked finance correction is required',
+  'This rate has posted fees in the affected dates. A linked finance correction is required',
   'Choose a prospective plan within the enrolment dates',
   'Release preview changed. Review the current enrolments again',
 ]);

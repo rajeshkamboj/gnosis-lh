@@ -6,7 +6,13 @@ import { codeSchema } from '@/lib/auth/validation';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
-export function AuthenticatorForm({ factorId }: { factorId?: string }) {
+export function AuthenticatorForm({
+  factorId,
+  purpose,
+}: {
+  factorId?: string;
+  purpose?: 'finance';
+}) {
   const [factor, setFactor] = useState(factorId);
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
@@ -37,7 +43,7 @@ export function AuthenticatorForm({ factorId }: { factorId?: string }) {
   const submit = handleSubmit(async ({ code }) => {
     if (!factor) return;
     setError('');
-    const result = await verifyAuthenticator(factor, code);
+    const result = await verifyAuthenticator(factor, code, purpose);
     if (result.error) setError(result.error);
   });
 

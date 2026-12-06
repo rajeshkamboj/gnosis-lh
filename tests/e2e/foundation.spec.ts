@@ -182,6 +182,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByLabel('Primary WhatsApp number').fill('9000000000');
   await page.getByRole('button', { name: 'Save student' }).click();
   await expect(page.getByRole('heading', { name: 'Demo student' })).toBeVisible();
+  const studentUrl = page.url();
   await page.getByRole('link', { name: 'Enrolments', exact: true }).click();
   const placement = async (date: string) => {
     await page.getByLabel('Destination batch').selectOption({ label: 'Demo maths' });
@@ -212,6 +213,26 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await expect(page.getByRole('link', { name: 'Demo student' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: 'test-results/screenshots/phase-2-roster-mobile.png' });
+
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto(studentUrl);
+  await page.getByRole('link', { name: 'Fee ledger', exact: true }).click();
+  await expect(page.getByText('Finance preview', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Calculate tuition for a billing cycle' }),
+  ).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Enrolment', exact: true })
+    .selectOption({ label: 'Demo maths · 2026-03-20' });
+  await page.getByLabel('Date in cycle').fill('2026-03-20');
+  await page.getByRole('button', { name: 'Preview invoice' }).click();
+  await expect(page.getByText(/Tuition subtotal/)).toContainText('464.61');
+  await expect(page.getByRole('button', { name: 'Issue invoice' })).toHaveCount(0);
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-3-invoice-preview.png',
+    fullPage: true,
+  });
 });
 
 test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({
