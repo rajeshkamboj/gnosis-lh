@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from 'playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -55,13 +55,11 @@ async function createUser(member: boolean) {
       .from('profiles')
       .insert({ id: user.data.user.id, display_name: 'Demo administrator' });
     if (profile.error) throw profile.error;
-    const membership = await client
-      .from('institute_members')
-      .insert({
-        institute_id: institute.data.id,
-        profile_id: user.data.user.id,
-        role: 'administrator',
-      });
+    const membership = await client.from('institute_members').insert({
+      institute_id: institute.data.id,
+      profile_id: user.data.user.id,
+      role: 'administrator',
+    });
     if (membership.error) throw membership.error;
   }
   return email;

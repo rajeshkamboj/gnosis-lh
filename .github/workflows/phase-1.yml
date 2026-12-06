@@ -72,3 +72,27 @@ jobs:
           name: browser-verification
           path: test-results/
           if-no-files-found: ignore
+
+  lockfile:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/foundation'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Generate reviewed dependency lock input
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit initial lockfile to the Phase 1 branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- package-lock.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Pin Phase 1 dependency resolutions'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/phase-1/foundation

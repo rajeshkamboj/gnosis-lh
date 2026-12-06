@@ -16,6 +16,7 @@ export async function requestLink(value: string) {
   });
   if (error && error.status && error.status >= 500)
     return { error: 'Sign-in is temporarily unavailable. Try again.' };
+  return { sent: true };
 }
 
 export async function beginAuthenticator() {

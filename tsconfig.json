@@ -21,6 +21,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "playwright.config.ts",
+    "tests/e2e/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
