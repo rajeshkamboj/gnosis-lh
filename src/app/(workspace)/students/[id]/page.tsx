@@ -133,7 +133,7 @@ export default async function StudentProfile({
           <Link href={'/fees?student=' + row.id}>Fee ledger</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href={'/attendance/reports?student='+row.id}>Attendance history</Link>
+          <Link href={'/attendance/reports?student=' + row.id}>Attendance history</Link>
         </Button>
       </nav>
       {mode === 'edit' ? (

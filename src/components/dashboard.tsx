@@ -39,8 +39,8 @@ export function DashboardOverview({
   batchCount: number;
   feeCollections: string;
   feeDue: string;
-  daily:{eligible:number;marked:number;absent:number}|null;
-  holidays:{id:string;title:string;holiday_on:string}[];
+  daily: { eligible: number; marked: number; absent: number } | null;
+  holidays: { id: string; title: string; holiday_on: string }[];
 }) {
   return (
     <div className="space-y-4">
@@ -57,10 +57,25 @@ export function DashboardOverview({
               className="text-2xl font-bold tabular-nums"
               aria-label={index === 4 && daily === null ? 'Not available' : undefined}
             >
-              {[studentCount, batchCount, feeCollections, feeDue, daily&&daily.eligible>0?daily.marked+' / '+daily.eligible:'—'][index]}
+              {
+                [
+                  studentCount,
+                  batchCount,
+                  feeCollections,
+                  feeDue,
+                  daily && daily.eligible > 0 ? daily.marked + ' / ' + daily.eligible : '—',
+                ][index]
+              }
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{index===4?
-              daily?daily.eligible>0?daily.absent+' absent · '+(daily.eligible-daily.marked)+' unmarked':'No eligible scheduled classes':'Attendance data unavailable':note}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {index === 4
+                ? daily
+                  ? daily.eligible > 0
+                    ? daily.absent + ' absent · ' + (daily.eligible - daily.marked) + ' unmarked'
+                    : 'No eligible scheduled classes'
+                  : 'Attendance data unavailable'
+                : note}
+            </p>
           </Card>
         ))}
       </div>
@@ -121,12 +136,33 @@ export function DashboardOverview({
                 </tr>
               </thead>
               <tbody>
-                {holidays.length?holidays.map(holiday=><tr key={holiday.id} className="border-b border-border">
-                  <td className="px-3 py-3"><Link className="font-semibold text-primary"
-                    href={'/calendar?month='+holiday.holiday_on.slice(0,7)+'&day='+holiday.holiday_on}>{holiday.title}</Link>
-                    <p className="text-xs text-muted-foreground">Holiday</p>
-                  </td><td className="px-3 py-3">{holiday.holiday_on}</td>
-                </tr>):<tr><td colSpan={2} className="px-3 py-5 text-muted-foreground">No scheduled activities available.</td></tr>}
+                {holidays.length ? (
+                  holidays.map((holiday) => (
+                    <tr key={holiday.id} className="border-b border-border">
+                      <td className="px-3 py-3">
+                        <Link
+                          className="font-semibold text-primary"
+                          href={
+                            '/calendar?month=' +
+                            holiday.holiday_on.slice(0, 7) +
+                            '&day=' +
+                            holiday.holiday_on
+                          }
+                        >
+                          {holiday.title}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">Holiday</p>
+                      </td>
+                      <td className="px-3 py-3">{holiday.holiday_on}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={2} className="px-3 py-5 text-muted-foreground">
+                      No scheduled activities available.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

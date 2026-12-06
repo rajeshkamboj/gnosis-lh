@@ -86,8 +86,8 @@ begin
     if sqlerrm<>'This enrolment change would invalidate saved attendance. Clear the affected marks first' then raise; end if;
   end;
   assert public.attendance_dashboard(tenant,day) @> '{"eligible":1,"marked":1,"absent":1}','dashboard matches the active mark';
-  assert exists(select 1 from jsonb_array_elements(public.attendance_report(tenant,'2026-01-01',b,student)) row
-    where row->>'day'=day::text and row->>'status'='absent'),'history contains the absence';
+  assert exists(select 1 from jsonb_array_elements(public.attendance_report(tenant,'2026-01-01',b,student)) item
+    where item->>'day'=day::text and item->>'status'='absent'),'history contains the absence';
   holiday:=public.attendance_holiday_context(tenant,b,day);
   begin
     perform public.attendance_command(tenant,gen_random_uuid(),'publish_holiday',jsonb_build_object('day',day,'batch_id',b,
@@ -104,8 +104,8 @@ begin
     'title','Institute break','reason','Synthetic','fingerprint',holiday->>'fingerprint'))->>'id')::uuid;
   assert public.attendance_context(tenant,b,day)->>'holiday'='Institute break','institute holiday wins';
   assert public.attendance_dashboard(tenant,day) @> '{"eligible":0,"marked":0,"absent":0}','holiday suppresses the absence';
-  assert not exists(select 1 from jsonb_array_elements(public.attendance_report(tenant,'2026-01-01',b,student)) row
-    where row->>'day'=day::text),'holiday does not count in reports';
+  assert not exists(select 1 from jsonb_array_elements(public.attendance_report(tenant,'2026-01-01',b,student)) item
+    where item->>'day'=day::text),'holiday does not count in reports';
   assert exists(select 1 from jsonb_array_elements(public.attendance_month(tenant,'2026-01-01',b)->'holidays') item
     where item->>'title'='Institute break'),'calendar contains the holiday';
   begin

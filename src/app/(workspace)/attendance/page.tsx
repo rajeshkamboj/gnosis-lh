@@ -9,31 +9,87 @@ import { param, type SearchParams } from '@/lib/registry/data';
 import { attendanceWorkspace, missingAttendance, parseDay, uuid } from '@/lib/attendance/queries';
 import { contextSchema } from '@/lib/attendance/model';
 
-export const metadata={title:'Attendance register'};
+export const metadata = { title: 'Attendance register' };
 
-export default async function Attendance({searchParams}:{searchParams:Promise<SearchParams>}){
-  const [{id,db,today,batches},params]=await Promise.all([attendanceWorkspace(),searchParams]);
-  const day=parseDay(params,'day',today);
-  const batch=uuid(param(params,'batch'));
-  const result=batch?await db.rpc('attendance_context',{p_tenant:id,p_batch:batch,p_day:day}):null;
-  if(result?.error?.code==='P0002')notFound();
-  const parsed=contextSchema.safeParse(result?.data);
-  const register=parsed.success?parsed.data:null;
-  if(result&&!missingAttendance(result.error)&&!register)throw new Error('Attendance register is unavailable');
+export default async function Attendance({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ id, db, today, batches }, params] = await Promise.all([
+    attendanceWorkspace(),
+    searchParams,
+  ]);
+  const day = parseDay(params, 'day', today);
+  const batch = uuid(param(params, 'batch'));
+  const result = batch
+    ? await db.rpc('attendance_context', { p_tenant: id, p_batch: batch, p_day: day })
+    : null;
+  if (result?.error?.code === 'P0002') notFound();
+  const parsed = contextSchema.safeParse(result?.data);
+  const register = parsed.success ? parsed.data : null;
+  if (result && !missingAttendance(result.error) && !register)
+    throw new Error('Attendance register is unavailable');
 
-  return <div className="space-y-4">
-    <PageHeading title="Attendance register" subtitle="Mark the students eligible for a batch on its scheduled class date."/>
-    <AttendanceNav active="register"/>
-    <ScopeFilter batches={batches} batch={batch} date={day} mode="day" requireBatch submit="Open register"/>
-    {result&&missingAttendance(result.error)?<AttendanceUnavailable/>:!register?
-      <Card>Choose a batch and class date to open its register.</Card>:register.holiday?
-      <Card className="bg-slate-100 dark:bg-slate-900"><h2 className="font-bold">Holiday · {register.holiday}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">This class is excluded from attendance. Any cancelled marks are kept in the audit history.</p></Card>:
-      register.future||!register.scheduled?<Card>{register.future?'Attendance opens on the class date.':'This batch has no class scheduled for this date.'}</Card>:
-      register.cancelled?<Card className="space-y-3"><h2 className="font-bold">Cancelled register</h2>
-        <p className="text-sm text-muted-foreground">Reopen the class to start with a blank register. Previous marks stay in the audit history.</p>
-        <AttendanceOperation op="reopen" hidden={{key:randomUUID(),batch_id:register.batch_id,day,revision:String(register.revision)}} submit="Reopen register"/></Card>:
-      <AttendanceEditor key={[register.batch_id,day,register.revision,register.roster_key].join(':')}
-        register={register} day={day} requestKey={randomUUID()}/>}
-  </div>;
+  return (
+    <div className="space-y-4">
+      <PageHeading
+        title="Attendance register"
+        subtitle="Mark the students eligible for a batch on its scheduled class date."
+      />
+      <AttendanceNav active="register" />
+      <ScopeFilter
+        batches={batches}
+        batch={batch}
+        date={day}
+        mode="day"
+        requireBatch
+        submit="Open register"
+      />
+      {result && missingAttendance(result.error) ? (
+        <AttendanceUnavailable />
+      ) : !register ? (
+        <Card>Choose a batch and class date to open its register.</Card>
+      ) : register.holiday ? (
+        <Card className="bg-slate-100 dark:bg-slate-900">
+          <h2 className="font-bold">Holiday · {register.holiday}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            This class is excluded from attendance. Any cancelled marks are kept in the audit
+            history.
+          </p>
+        </Card>
+      ) : register.future || !register.scheduled ? (
+        <Card>
+          {register.future
+            ? 'Attendance opens on the class date.'
+            : 'This batch has no class scheduled for this date.'}
+        </Card>
+      ) : register.cancelled ? (
+        <Card className="space-y-3">
+          <h2 className="font-bold">Cancelled register</h2>
+          <p className="text-sm text-muted-foreground">
+            Reopen the class to start with a blank register. Previous marks stay in the audit
+            history.
+          </p>
+          <AttendanceOperation
+            op="reopen"
+            hidden={{
+              key: randomUUID(),
+              batch_id: register.batch_id,
+              day,
+              revision: String(register.revision),
+            }}
+            submit="Reopen register"
+          />
+        </Card>
+      ) : (
+        <AttendanceEditor
+          key={[register.batch_id, day, register.revision, register.roster_key].join(':')}
+          register={register}
+          day={day}
+          requestKey={randomUUID()}
+        />
+      )}
+    </div>
+  );
 }
