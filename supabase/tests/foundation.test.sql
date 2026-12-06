@@ -12,9 +12,9 @@ insert into public.profiles (id, display_name) values
 insert into public.institutes (id, name) values
   ('20000000-0000-4000-8000-000000000001', 'Institute A'),
   ('20000000-0000-4000-8000-000000000002', 'Institute B');
-insert into public.institute_members (institute_id, profile_id) values
-  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001'),
-  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002');
+insert into public.institute_members (institute_id, profile_id, role) values
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'administrator'),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002', 'administrator');
 insert into public.app_settings (institute_id) select id from public.institutes;
 insert into public.audit_logs (institute_id, action) select id, 'synthetic' from public.institutes;
 

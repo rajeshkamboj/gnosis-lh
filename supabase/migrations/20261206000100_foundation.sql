@@ -90,5 +90,6 @@ create policy audit_member_read on public.audit_logs
 
 -- Future routines start closed to public callers and must grant EXECUTE deliberately.
 alter default privileges revoke execute on functions from public;
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
 
 commit;

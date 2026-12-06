@@ -134,3 +134,13 @@ test('verified user without a membership stays unauthorized', async ({ page }) =
   await expect(page).toHaveURL(/\/unauthorized$/);
   await expect(page.getByRole('heading', { name: 'Access unavailable' })).toBeVisible();
 });
+test('administrator invitation establishes a session awaiting MFA', async ({ page }) => {
+  const email = 'invite-' + randomUUID() + '@example.com';
+  const invite = await fixtures().auth.admin.generateLink({ type: 'invite', email });
+  if (invite.error) throw invite.error;
+  await page.goto(
+    '/auth/confirm?type=invite&token_hash=' +
+      encodeURIComponent(invite.data.properties.hashed_token),
+  );
+  await expect(page.getByRole('heading', { name: 'Authenticator verification' })).toBeVisible();
+});

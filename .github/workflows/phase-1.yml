@@ -16,30 +16,14 @@ jobs:
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install dependencies
-        run: |
-          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
-      - name: Preserve lockfile and formatting evidence
-        if: always()
-        run: |
-          if test -x node_modules/.bin/prettier; then
-            mkdir -p /tmp/phase1-source
-            git ls-files -z | xargs -0 -I{} cp --parents "{}" /tmp/phase1-source/
-            cp package-lock.json /tmp/phase1-source/
-            cd /tmp/phase1-source
-            "${GITHUB_WORKSPACE}/node_modules/.bin/prettier" --write .
-            cd "$GITHUB_WORKSPACE"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: formatted-phase1-source
-          path: /tmp/phase1-source
-          include-hidden-files: true
-          if-no-files-found: ignore
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -73,8 +57,9 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  lockfile:
+  attach-screenshots:
     if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/foundation'
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -82,17 +67,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 24
-      - name: Generate reviewed dependency lock input
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit initial lockfile to the Phase 1 branch
+          name: browser-verification
+          path: /tmp/gnosis-screenshot
+      - name: Commit desktop and mobile review images
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -- package-lock.json
+          mkdir -p docs/implementation/screenshots
+          cp /tmp/gnosis-screenshot/screenshots/dashboard-desktop.png docs/implementation/screenshots/
+          cp /tmp/gnosis-screenshot/screenshots/dashboard-mobile.png docs/implementation/screenshots/
+          git add -- docs/implementation/screenshots/dashboard-desktop.png docs/implementation/screenshots/dashboard-mobile.png
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Pin Phase 1 dependency resolutions'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Attach verified desktop and mobile dashboard captures'
           gh auth setup-git
           git push origin HEAD:refs/heads/phase-1/foundation

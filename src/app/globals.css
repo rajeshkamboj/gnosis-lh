@@ -59,6 +59,9 @@ button {
 button:disabled {
   cursor: default;
 }
+aside :focus-visible {
+  outline-color: #9be4d0;
+}
 summary::-webkit-details-marker {
   display: none;
 }
