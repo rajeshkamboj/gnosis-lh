@@ -14,8 +14,8 @@ import { Card } from './ui/card';
 const metrics = [
   ['Active students', 'Visible active student records', Users],
   ['Active batches', 'Active on the institute date', Layers3],
-  ['Fee collections', 'Billing module pending', WalletCards],
-  ['Pending dues', 'Billing module pending', CircleAlert],
+  ['Fee collections', 'Gross confirmed receipts this month', WalletCards],
+  ['Pending dues', 'Outstanding invoice balances', CircleAlert],
   ['Today’s attendance', 'Attendance module pending', CalendarCheck],
 ] as const;
 const actions = [
@@ -30,9 +30,13 @@ const actions = [
 export function DashboardOverview({
   studentCount,
   batchCount,
+  feeCollections,
+  feeDue,
 }: {
   studentCount: number;
   batchCount: number;
+  feeCollections: string;
+  feeDue: string;
 }) {
   return (
     <div className="space-y-4">
@@ -47,9 +51,9 @@ export function DashboardOverview({
             </div>
             <p
               className="text-2xl font-bold tabular-nums"
-              aria-label={index > 1 ? 'Not available' : undefined}
+              aria-label={index === 4 ? 'Not available' : undefined}
             >
-              —
+              {[studentCount, batchCount, feeCollections, feeDue, '—'][index]}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{note}</p>
           </Card>

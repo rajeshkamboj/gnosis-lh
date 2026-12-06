@@ -68,3 +68,19 @@ summary::-webkit-details-marker {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+@media print {
+  body:has(.finance-receipt) {
+    background: white;
+    color: black;
+  }
+  body:has(.finance-receipt) :is(aside, header, nav) {
+    display: none !important;
+  }
+  body:has(.finance-receipt) > div:has(#workspace-content) {
+    margin: 0;
+  }
+  body:has(.finance-receipt) #workspace-content {
+    padding: 0;
+  }
+}
