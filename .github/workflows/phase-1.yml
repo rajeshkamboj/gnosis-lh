@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: '3.5.0'
       - name: Start disposable database and verify RLS
         run: |
           supabase start
@@ -60,7 +60,7 @@ jobs:
   attach-screenshots:
     if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/foundation'
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
