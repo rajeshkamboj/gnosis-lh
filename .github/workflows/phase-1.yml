@@ -1,0 +1,74 @@
+name: Phase 1 verification
+
+on:
+  push:
+    branches: ['phase-1/foundation']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: |
+          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - name: Preserve lockfile and formatting evidence
+        if: always()
+        run: |
+          if test -x node_modules/.bin/prettier; then
+            mkdir -p /tmp/phase1-source
+            git ls-files -z | xargs -0 -I{} cp --parents "{}" /tmp/phase1-source/
+            cp package-lock.json /tmp/phase1-source/
+            cd /tmp/phase1-source
+            "${GITHUB_WORKSPACE}/node_modules/.bin/prettier" --write .
+            cd "$GITHUB_WORKSPACE"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formatted-phase1-source
+          path: /tmp/phase1-source
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable database and verify RLS
+        run: |
+          supabase start
+          supabase db reset
+          supabase test db
+      - name: Configure disposable authentication
+        run: |
+          set -a
+          source <(supabase status -o env)
+          set +a
+          public_key="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          fixture_key="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          test -n "$public_key" && test -n "$fixture_key"
+          echo "::add-mask::$fixture_key"
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$public_key" >> "$GITHUB_ENV"
+          echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$fixture_key" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-verification
+          path: test-results/
+          if-no-files-found: ignore

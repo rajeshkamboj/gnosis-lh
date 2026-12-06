@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f5f7fa;
+  --foreground: #133044;
+  --card: #ffffff;
+  --primary: #0b665a;
+  --primary-foreground: #ffffff;
+  --muted: #eaf6f3;
+  --muted-foreground: #506678;
+  --border: #dce6eb;
+  --field: #718791;
+  --destructive: #a83835;
+}
+.dark {
+  color-scheme: dark;
+  --background: #10212e;
+  --foreground: #f0f6f8;
+  --card: #172d3b;
+  --primary: #79ddc3;
+  --primary-foreground: #10212e;
+  --muted: #24493f;
+  --muted-foreground: #b3c7d1;
+  --border: #345260;
+  --field: #79939e;
+  --destructive: #ffb4aa;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-field: var(--field);
+  --color-destructive: var(--destructive);
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
