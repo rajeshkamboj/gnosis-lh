@@ -109,9 +109,10 @@ export default async function ExamPage({
   const publishedRecord = release?.data?.[0];
   const snapshot = publishedRecord?.snapshot;
   const participants = snapshot?.results ?? people?.data ?? [];
-  const results = new Map<string, Result & { rank?: number | null }>(
-    (snapshot?.results ?? marks?.data ?? []).map((row) => [row.student_id, row]),
-  );
+  const results = new Map<
+    string,
+    Result & { rank?: number | null; grade?: string | null; passed?: boolean | null }
+  >((snapshot?.results ?? marks?.data ?? []).map((row) => [row.student_id, row]));
   const student = participants.find((person) => person.student_id === selected);
   const current = version === exam.publication;
   const saved = results.size;
@@ -279,7 +280,7 @@ export default async function ExamPage({
             </Card>
           )}
           <RegistryTable
-            headers={['Student', 'Status', 'Marks', 'Rank', 'Action']}
+            headers={['Student', 'Status', 'Marks', 'Grade', 'Rank', 'Action']}
             empty="No frozen participants."
             rows={participants.map((person) => {
               const result = results.get(person.student_id);
@@ -293,18 +294,34 @@ export default async function ExamPage({
                   </span>,
                   result ? statuses[result.status] : 'Unrecorded',
                   result?.marks == null ? '—' : displayMarks(result.marks),
+                  result?.grade
+                    ? result.grade + (result.passed ? ' · Pass' : ' · Below pass mark')
+                    : '—',
                   score ?? '—',
-                  current ? (
-                    <Link
-                      key="edit"
-                      className="inline-flex min-h-11 items-center font-semibold text-primary"
-                      href={root + '?student=' + person.student_id + '#results'}
-                    >
-                      {published ? 'Correct result' : result ? 'Edit result' : 'Enter result'}
-                    </Link>
-                  ) : (
-                    '—'
-                  ),
+                  <div key="actions" className="flex flex-wrap items-center gap-x-3">
+                    {current && (
+                      <Link
+                        key="edit"
+                        className="inline-flex min-h-11 items-center font-semibold text-primary"
+                        href={root + '?student=' + person.student_id + '#results'}
+                      >
+                        {published ? 'Correct result' : result ? 'Edit result' : 'Enter result'}
+                      </Link>
+                    )}
+                    {published && (
+                      <Link
+                        className="inline-flex min-h-11 items-center text-primary underline"
+                        href={
+                          '/students/' +
+                          person.student_id +
+                          '/progress?' +
+                          new URLSearchParams({ exam: exam.id, revision: String(version) })
+                        }
+                      >
+                        Report v{version}
+                      </Link>
+                    )}
+                  </div>,
                 ],
               };
             })}

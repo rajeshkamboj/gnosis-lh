@@ -81,6 +81,14 @@ begin
     'fingerprint',roster->>'fingerprint','students',jsonb_build_array(s1,s2,s3,s4)));
   assert not exists(select from public.exam_results where exam_id=exam),'No placeholder results';
   begin
+    perform public.registry_command(tenant,'close',jsonb_build_object('id',
+      (select enrolment_id from public.exam_participants where exam_id=exam and student_id=s1),
+      'revision',1,'end_on','2026-01-04','reason','Synthetic early closure'));
+    raise exception 'Closure invalidated a frozen participant';
+  exception when raise_exception then
+    if sqlerrm<>'This enrolment change would invalidate a frozen exam participant' then raise; end if;
+  end;
+  begin
     perform public.exam_command(tenant,gen_random_uuid(),'publish',jsonb_build_object('exam_id',exam,'revision',2));
     raise exception 'Incomplete publication passed';
   exception when raise_exception then
@@ -108,6 +116,9 @@ begin
   assert (select version=2 and result->>'marks'='0' and not(result?'rank')
     from public.exam_progress(tenant,s3,'2026-01-01','2026-02-01')),'Progress preserves evaluated zero and omits rank';
   assert exists(select from public.exam_publication_versions where exam_id=exam and version=1 and snapshot=scores),'Corrections preserve the old snapshot';
+  assert (select result->>'marks'='2000' and not(result?'rank') from public.exam_progress_revision(tenant,s3,exam,1)),
+    'A prior guardian export uses the old marks and hides rank';
+  assert not exists(select from public.exam_progress_revision(tenant,s5,exam,1)),'Excluded students cannot generate a prior report';
   assert not exists(select from public.exam_progress(tenant,s5,'2026-01-01','2026-02-01')),'Excluded students have no result';
 end;
 $$;

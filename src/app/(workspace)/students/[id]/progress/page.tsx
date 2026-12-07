@@ -31,6 +31,15 @@ export default async function StudentProgress({
   ]);
   const studentId = uuid(route.id);
   if (!studentId) notFound();
+  const pinnedExam = uuid(param(search, 'exam'));
+  const pinnedVersion = Number(param(search, 'revision'));
+  const pinned = Boolean(
+    pinnedExam &&
+    Number.isInteger(pinnedVersion) &&
+    pinnedVersion >= 1 &&
+    pinnedVersion <= 2147483647,
+  );
+  if ((param(search, 'exam') || param(search, 'revision')) && !pinned) notFound();
   const requestedFrom = dateSchema.safeParse(param(search, 'from'));
   const requestedTo = dateSchema.safeParse(param(search, 'to'));
   const from = requestedFrom.success
@@ -57,10 +66,17 @@ export default async function StudentProgress({
       .eq('id', studentId)
       .limit(1)
       .overrideTypes<{ id: string; name: string; public_code: string }[], { merge: false }>(),
-    valid
-      ? db.rpc('exam_progress', { p_tenant: id, p_student: studentId, p_from: from, p_to: to })
-      : null,
-    ...(valid
+    pinned
+      ? db.rpc('exam_progress_revision', {
+          p_tenant: id,
+          p_student: studentId,
+          p_exam: pinnedExam,
+          p_version: pinnedVersion,
+        })
+      : valid
+        ? db.rpc('exam_progress', { p_tenant: id, p_student: studentId, p_from: from, p_to: to })
+        : null,
+    ...(valid && !pinned
       ? months.map((month) =>
           db.rpc('attendance_report', {
             p_tenant: id,
@@ -84,6 +100,13 @@ export default async function StudentProgress({
     ),
   );
   const rows: ProgressRow[] = Array.isArray(results?.data) ? results.data : [];
+  if (pinned && !results?.error && !rows.length) notFound();
+  const latest = rows.find((row) => row.result.percentage !== null);
+  const timeline = rows
+    .filter((row) => row.result.percentage !== null)
+    .slice(0, 10)
+    .reverse();
+  const period = pinned ? (rows[0]?.exam.exam_on ?? '') : from + ' to ' + to;
   const { average, count } = progressAverage(rows);
   const rate = attendanceReady && counts.rate !== null ? counts.rate.toFixed(1) + '%' : '—';
   const averageText = average === null ? '—' : average.toFixed(2) + '%';
@@ -123,20 +146,22 @@ export default async function StudentProgress({
           }
         />
       </div>
-      <Card className="print:hidden">
-        <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <label className="grid gap-1 text-sm font-medium">
-            From
-            <Input name="from" type="date" defaultValue={from} required />
-          </label>
-          <label className="grid gap-1 text-sm font-medium">
-            Through
-            <Input name="to" type="date" defaultValue={to} required />
-          </label>
-          <Button variant="outline">Update report</Button>
-        </form>
-      </Card>
-      {!valid ? (
+      {!pinned && (
+        <Card className="print:hidden">
+          <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <label className="grid gap-1 text-sm font-medium">
+              From
+              <Input name="from" type="date" defaultValue={from} required />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">
+              Through
+              <Input name="to" type="date" defaultValue={to} required />
+            </label>
+            <Button variant="outline">Update report</Button>
+          </form>
+        </Card>
+      )}
+      {!valid && !pinned ? (
         <Card>
           <p role="alert">Choose a valid date range spanning at most 12 calendar months.</p>
         </Card>
@@ -149,14 +174,21 @@ export default async function StudentProgress({
               <p className="font-semibold text-primary">GnosisLH · {institute.name}</p>
               <h1 className="text-2xl font-bold">{person.name}</h1>
               <p className="text-sm text-muted-foreground">
-                {from} to {to}
+                {period}
+                {pinned && ' · Publication v' + pinnedVersion}
               </p>
             </div>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 ['Average score', averageText],
+                [
+                  'Latest evaluated score',
+                  latest?.result.percentage == null
+                    ? '—'
+                    : latest.result.percentage.toFixed(2) + '%',
+                ],
                 ['Evaluated tests', count],
-                ['Attendance rate', rate],
+                ...(!pinned ? [['Attendance rate', rate]] : []),
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-muted p-3">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -166,14 +198,42 @@ export default async function StudentProgress({
             </dl>
             <p className="text-sm text-muted-foreground">
               Tests count equally by percentage.{' '}
-              {attendanceReady
-                ? counts.marked +
-                  ' of ' +
-                  counts.eligible +
-                  ' eligible classes marked. Leave is included in marked attendance.'
-                : 'Attendance data is unavailable for this period.'}
+              {pinned
+                ? 'This assessment report uses the selected publication revision.'
+                : attendanceReady
+                  ? counts.marked +
+                    ' of ' +
+                    counts.eligible +
+                    ' eligible classes marked. Leave is included in marked attendance.'
+                  : 'Attendance data is unavailable for this period.'}
             </p>
           </Card>
+          {!pinned && timeline.length > 1 && (
+            <Card className="space-y-3">
+              <h2 className="font-bold">Performance trend</h2>
+              <p className="text-sm text-muted-foreground">
+                Up to 10 recent evaluated tests in date order.
+              </p>
+              <ol className="space-y-3">
+                {timeline.map(({ exam_id, exam, result }) => (
+                  <li key={exam_id} className="space-y-1">
+                    <div className="flex flex-wrap justify-between gap-2 text-sm">
+                      <span>
+                        {exam.exam_on} · {exam.title}
+                      </span>
+                      <strong>{result.percentage?.toFixed(2)}%</strong>
+                    </div>
+                    <progress
+                      max={100}
+                      value={result.percentage ?? 0}
+                      className="h-2 w-full accent-primary"
+                      aria-label={exam.title + ' percentage'}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
           <h2 className="font-bold">Results by date</h2>
           <RegistryTable
             headers={['Exam', 'Date', 'Result', 'Grade', 'Previous', 'Remarks', 'Revision']}
@@ -245,8 +305,15 @@ export default async function StudentProgress({
             <ProgressExport
               institute={institute.name}
               name={person.name}
-              period={from + ' to ' + to}
-              summary={'Average ' + averageText + ' · ' + count + ' evaluated · Attendance ' + rate}
+              period={period}
+              summary={
+                'Average ' +
+                averageText +
+                ' · ' +
+                count +
+                ' evaluated' +
+                (pinned ? ' · Publication v' + pinnedVersion : ' · Attendance ' + rate)
+              }
               rows={cardRows}
             />
           </Card>

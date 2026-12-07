@@ -316,6 +316,8 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     await expect(page.getByText(/Publication v2/)).toBeVisible();
     await page.getByRole('link', { name: 'Version 1', exact: true }).click();
     await expect(page.getByText(/Publication v1.*Superseded/)).toBeVisible();
+    await page.getByRole('link', { name: 'Report v1' }).click();
+    await expect(page.getByText('40.5 / 50 · 81.00%', { exact: true })).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(studentUrl + '/progress?from=2026-03-01&to=2026-03-31');

@@ -290,13 +290,58 @@ language sql stable security invoker set search_path='' as $$
   order by e.exam_on desc,e.id
 $$;
 
+create function public.exam_progress_revision(p_tenant uuid,p_student uuid,p_exam uuid,p_version integer)
+returns table(exam_id uuid, version integer, exam jsonb, result jsonb)
+language sql stable security invoker set search_path='' as $$
+  select v.exam_id,v.version,v.snapshot->'exam',r.value - 'student_id' - 'enrolment_id' - 'rank' - 'student_name' - 'public_code'
+  from public.exam_participants p
+  join public.exam_publication_versions v on v.institute_id=p.institute_id and v.exam_id=p.exam_id
+  cross join lateral jsonb_array_elements(v.snapshot->'results') r
+  where p.institute_id=p_tenant and p.student_id=p_student and v.exam_id=p_exam and v.version=p_version
+    and (r.value->>'student_id')::uuid=p_student
+$$;
+
+
+create function exams_private.preserve_roster()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  if exists (
+    select 1 from public.exam_participants p
+    join public.exams e using (institute_id,batch_id)
+    where p.institute_id=old.institute_id and p.enrolment_id=old.id and e.id=p.exam_id
+      and (new.cancelled or e.exam_on < new.joined_on or e.exam_on > coalesce(new.closed_on,'infinity'))
+  ) then
+    raise exception 'This enrolment change would invalidate a frozen exam participant';
+  end if;
+  return new;
+end;
+$$;
+create index exam_participants_by_enrolment on public.exam_participants(institute_id,enrolment_id,exam_id);
+create trigger exams_preserve_enrolment before update of joined_on,closed_on,cancelled on public.enrolments
+  for each row execute function exams_private.preserve_roster();
+
+-- The Phase 3 command has two temporary, table-level exam gates.
+-- Retain its finance checks and other behavior while the trigger checks actual participants.
+do $$
+declare
+  command_sql text:=pg_get_functiondef('registry_private.command(uuid,text,jsonb)'::regprocedure);
+  placeholder constant text:=$placeholder$ or to_regclass('public.exam_participants') is not null$placeholder$;
+  revised_sql text:=replace(command_sql,placeholder,'');
+begin
+  if length(command_sql)-length(revised_sql)<>2*length(placeholder) then
+    raise exception 'Registry command differs from the reviewed Phase 3 implementation';
+  end if;
+  execute revised_sql;
+end;
+$$;
+
 revoke all on all tables in schema exams_private from public,anon,authenticated;
 revoke all on all functions in schema exams_private from public,anon,authenticated;
 revoke all on function public.exam_command(uuid,uuid,text,jsonb),public.exam_roster(uuid,uuid),
-  public.exam_progress(uuid,uuid,date,date) from public,anon,authenticated;
+  public.exam_progress(uuid,uuid,date,date),public.exam_progress_revision(uuid,uuid,uuid,integer) from public,anon,authenticated;
 grant execute on function exams_private.command(uuid,uuid,text,jsonb),exams_private.roster(uuid,uuid,date),
   public.exam_command(uuid,uuid,text,jsonb),public.exam_roster(uuid,uuid),
-  public.exam_progress(uuid,uuid,date,date) to authenticated;
+  public.exam_progress(uuid,uuid,date,date),public.exam_progress_revision(uuid,uuid,uuid,integer) to authenticated;
 
 commit;
 
