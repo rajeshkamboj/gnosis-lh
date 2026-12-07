@@ -69,7 +69,34 @@ summary::-webkit-details-marker {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+@page progress {
+  size: A4;
+}
+
 @media print {
+  body:has(.progress-report) {
+    background: white;
+    color: #133044;
+  }
+  body:has(.progress-report) :is(aside, header, nav) {
+    display: none !important;
+  }
+  body:has(.progress-report) > div:has(#workspace-content) {
+    margin: 0;
+  }
+  body:has(.progress-report) #workspace-content {
+    padding: 0;
+  }
+  .progress-report {
+    page: progress;
+    color-scheme: light;
+    --card: white;
+    --foreground: #133044;
+    --muted: #eaf6f3;
+    --muted-foreground: #385564;
+    --primary: #0b665a;
+    --border: #dbe4e9;
+  }
   body:has(.finance-receipt) {
     background: white;
     color: black;

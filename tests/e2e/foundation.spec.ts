@@ -161,7 +161,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await openLink(page, await createUser(true));
   await enroll(page);
   await expect(page).toHaveURL(/\/dashboard$/);
-  test.setTimeout(60_000);
+  test.setTimeout(110_000);
   await page.goto('/batches/new');
   await page.getByLabel('Batch name').fill('Demo maths');
   await page.getByLabel('Subject').fill('Mathematics');
@@ -291,6 +291,54 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   );
   await expect(page.getByText('Synthetic holiday', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/phase-4-calendar.png', fullPage: true });
+
+  await test.step('Freeze, publish and correct an exam, then verify the individual report', async () => {
+    await page.goto('/exams/new?batch=' + batch);
+    await page.getByLabel('Exam name').fill('Synthetic algebra test');
+    await page.getByLabel('Subject').fill('Mathematics');
+    await page.getByLabel('Exam date').fill('2026-03-20');
+    await page.getByRole('button', { name: 'Continue to participant selection' }).click();
+    await expect(page.getByText('1 of 1 selected')).toBeVisible();
+    await page.screenshot({
+      path: 'test-results/screenshots/phase-5-selection-desktop.png',
+      fullPage: true,
+    });
+    await page.getByRole('button', { name: 'Freeze participant roster' }).click();
+    await page.getByRole('link', { name: 'Enter result' }).click();
+    await page.getByLabel('Marks out of 50').fill('40.50');
+    await page.getByRole('button', { name: 'Save result' }).click();
+    await page.getByRole('button', { name: 'Publish results' }).click();
+    await expect(page.getByText('Publication v1')).toBeVisible();
+    await page.getByRole('link', { name: 'Correct result' }).click();
+    await page.getByLabel('Marks out of 50').fill('45');
+    await page.getByLabel('Correction reason').fill('Synthetic moderation');
+    await page.getByRole('button', { name: 'Publish correction' }).click();
+    await expect(page.getByText(/Publication v2/)).toBeVisible();
+    await page.getByRole('link', { name: 'Version 1', exact: true }).click();
+    await expect(page.getByText(/Publication v1.*Superseded/)).toBeVisible();
+    await page.getByRole('link', { name: 'Report v1' }).click();
+    await expect(
+      page.getByText('40.5 / 50 · 81.00%', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(studentUrl + '/progress?from=2026-03-01&to=2026-03-31');
+    await expect(page.getByRole('heading', { name: 'Student progress report' })).toBeVisible();
+    await expect(
+      page.getByText('45 / 50 · 90.00%', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(page.getByText('Rank', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    await page.screenshot({
+      path: 'test-results/screenshots/phase-5-progress-mobile.png',
+      fullPage: true,
+    });
+    const file = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG preview' }).click();
+    expect((await file).suggestedFilename()).toBe('GnosisLH-progress.png');
+  });
 });
 
 test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({

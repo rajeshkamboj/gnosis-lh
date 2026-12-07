@@ -14,14 +14,14 @@ import {
 } from '@/lib/attendance/queries';
 import { formatMonth, monthDays, monthSchema, monthShift } from '@/lib/attendance/model';
 
+import { calendarExams } from '@/lib/exams/data';
+
 export const metadata = { title: 'Attendance calendar' };
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default async function Calendar({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [{ id, db, today, batches }, params] = await Promise.all([
-    attendanceWorkspace(),
-    searchParams,
-  ]);
+  const [ctx, params] = await Promise.all([attendanceWorkspace(), searchParams]);
+  const { id, db, today, batches } = ctx;
   const month = parseMonth(params, today);
   const { offset, days } = monthDays(month);
   const requested = parseDay(params, 'day', today);
@@ -36,11 +36,14 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       ...(view ? { view } : {}),
       ...overrides,
     });
-  const query = await db.rpc('attendance_month', {
-    p_tenant: id,
-    p_month: days[0],
-    p_batch: batch,
-  });
+  const [query, exams] = await Promise.all([
+    db.rpc('attendance_month', {
+      p_tenant: id,
+      p_month: days[0],
+      p_batch: batch,
+    }),
+    calendarExams(ctx, days[0], days[days.length - 1], batch),
+  ]);
   const parsed = monthSchema.safeParse(query.data);
   const headings = (
     <>
@@ -77,10 +80,12 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const holidayRows = new Map(
     days.map((date) => [date, holidays.filter((row) => row.day === date)]),
   );
+  const examRows = new Map(days.map((date) => [date, exams.filter((e) => e.exam_on === date)]));
   const selectedClasses = classRows.get(day) ?? [];
   const selectedHolidays = holidayRows.get(day) ?? [];
   const agendaDays = days.filter(
-    (date) => classRows.get(date)?.length || holidayRows.get(date)?.length,
+    (date) =>
+      classRows.get(date)?.length || holidayRows.get(date)?.length || examRows.get(date)?.length,
   );
   const eventCards = (date: string) => (
     <ul className="divide-y divide-border">
@@ -93,6 +98,19 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
             Holiday
           </span>
+        </li>
+      ))}
+      {examRows.get(date)?.map((exam) => (
+        <li key={exam.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+          <div>
+            <Link href={'/exams/' + exam.id} className="font-semibold text-primary">
+              {exam.title}
+            </Link>
+            <p className="text-muted-foreground">
+              {exam.subject} · {batches.find((batch) => batch.id === exam.batch_id)?.name}
+            </p>
+          </div>
+          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">Exam</span>
         </li>
       ))}
       {classRows.get(date)?.map((row) => (
@@ -187,13 +205,21 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               {days.map((date) => {
                 const lessonCount = classRows.get(date)?.length ?? 0;
                 const holidayCount = holidayRows.get(date)?.length ?? 0;
+                const examCount = examRows.get(date)?.length ?? 0;
                 return (
                   <Link
                     key={date}
                     href={makeUrl({ day: date })}
                     aria-current={date === day ? 'date' : undefined}
                     aria-label={
-                      date + ', ' + lessonCount + ' classes, ' + holidayCount + ' holidays'
+                      date +
+                      ', ' +
+                      lessonCount +
+                      ' classes, ' +
+                      holidayCount +
+                      ' holidays, ' +
+                      examCount +
+                      ' exams'
                     }
                     className={
                       'min-h-14 min-w-0 bg-card p-1 text-center hover:bg-muted sm:min-h-20 sm:p-2 sm:text-left ' +
@@ -204,6 +230,11 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                     {holidayCount > 0 && (
                       <span className="mt-1 block truncate rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100 sm:text-xs">
                         Holiday
+                      </span>
+                    )}
+                    {examCount > 0 && (
+                      <span className="mt-1 block truncate text-[10px] font-semibold text-primary sm:text-xs">
+                        {examCount} exam{examCount === 1 ? '' : 's'}
                       </span>
                     )}
                     {lessonCount > 0 && (
@@ -221,10 +252,10 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               <CalendarDays size={17} aria-hidden />
               {day}
             </h3>
-            {selectedClasses.length || selectedHolidays.length ? (
+            {selectedClasses.length || selectedHolidays.length || examRows.get(day)?.length ? (
               eventCards(day)
             ) : (
-              <p className="text-sm text-muted-foreground">No classes or holidays on this date.</p>
+              <p className="text-sm text-muted-foreground">No events on this date.</p>
             )}
           </Card>
         </div>
