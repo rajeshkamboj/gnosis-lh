@@ -135,6 +135,9 @@ export default async function StudentProfile({
         <Button asChild variant="outline">
           <Link href={'/attendance/reports?student=' + row.id}>Attendance history</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href={root + '/progress'}>Progress report</Link>
+        </Button>
       </nav>
       {mode === 'edit' ? (
         <Card>

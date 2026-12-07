@@ -170,6 +170,9 @@ export default async function BatchProfile({
             </Button>
           );
         })}
+        <Button asChild variant="outline">
+          <Link href={'/exams?batch=' + batch.id}>Batch exams</Link>
+        </Button>
       </nav>
       {tab === 'timetable' ? (
         <>
