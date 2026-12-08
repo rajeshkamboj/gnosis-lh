@@ -165,7 +165,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await openLink(page, await createUser(true));
   await enroll(page);
   await expect(page).toHaveURL(/\/dashboard$/);
-  test.setTimeout(110_000);
+  test.setTimeout(150_000);
   await page.goto('/batches/new');
   await page.getByLabel('Batch name').fill('Demo maths');
   await page.getByLabel('Subject').fill('Mathematics');
@@ -342,6 +342,54 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     const file = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download PNG preview' }).click();
     expect((await file).suggestedFilename()).toBe('GnosisLH-progress.png');
+  });
+  await test.step('Review consent and download a manual WhatsApp notice', async () => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const student = new URL(studentUrl).pathname.split('/').at(-1)!;
+    await page.goto('/communications?student=' + student);
+    await page.getByLabel('Notice title').fill('Synthetic timetable update');
+    await page.getByLabel('Notice text').fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page.getByRole('button', { name: 'Review recipients' }).click();
+    await expect(page.getByText('Consent unconfirmed for this number')).toBeVisible();
+    await page.getByRole('link', { name: 'Review consent' }).click();
+    await page.getByLabel(/Guardian decision for/).selectOption('allowed');
+    await page.getByRole('checkbox', { name: /verified the guardian/ }).check();
+    await page.getByRole('button', { name: 'Record decision' }).click();
+    await expect(page.getByText('Guardian decision recorded.')).toBeVisible();
+    await page.getByRole('link', { name: 'Compose for this student' }).click();
+    await page.getByLabel('Notice title').fill('Synthetic timetable update');
+    await page.getByLabel('Notice text').fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page.getByRole('button', { name: 'Review recipients' }).click();
+    await expect(page.getByText('1 eligible · 0 skipped')).toBeVisible();
+    await page.screenshot({
+      path: 'test-results/screenshots/phase-6-recipient-review.png',
+      fullPage: true,
+    });
+    await page.getByRole('button', { name: 'Prepare message' }).click();
+    await page.getByRole('link', { name: 'Open prepared message' }).click();
+    await page.getByRole('button', { name: 'Load recipient and card' }).click();
+    await expect(page.locator('article')).toContainText('<script> stays text.');
+    await page.getByRole('checkbox', { name: 'I checked the recipient and message.' }).check();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    await page.screenshot({
+      path: 'test-results/screenshots/phase-6-handoff-mobile.png',
+      fullPage: true,
+    });
+    const attachment = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG' }).click();
+    expect((await attachment).suggestedFilename()).toBe('GnosisLH-notice.png');
+    await page.getByRole('button', { name: 'Record manual handoff' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Handed off' })).toBeVisible();
+    await page.goto('/notifications');
+    const notice = page
+      .getByRole('link', { name: 'Synthetic timetable update' })
+      .locator('..')
+      .locator('..');
+    await notice.getByRole('button', { name: 'Mark as read' }).click();
+    await expect(notice.getByText('Read', { exact: true })).toBeVisible();
   });
 });
 

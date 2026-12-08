@@ -46,18 +46,14 @@ export function WorkspaceShell({
           </Link>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeControl />
-            <details className="relative">
-              <summary
-                aria-label="Notifications"
-                className="grid size-11 cursor-pointer list-none place-items-center rounded-lg hover:bg-muted"
-              >
-                <Bell size={18} aria-hidden />
-              </summary>
-              <div className="absolute right-0 z-20 mt-2 w-56 rounded-lg border border-border bg-card p-4 text-sm shadow-md">
-                <p className="font-semibold">Notifications</p>
-                <p className="mt-1 text-muted-foreground">No notifications are available yet.</p>
-              </div>
-            </details>
+            <Link
+              href="/notifications"
+              prefetch={false}
+              aria-label="Notifications"
+              className="grid size-11 place-items-center rounded-lg hover:bg-muted"
+            >
+              <Bell size={18} aria-hidden />
+            </Link>
             <details className="relative">
               <summary
                 aria-label="Account menu"
