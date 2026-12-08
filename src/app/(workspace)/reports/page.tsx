@@ -33,7 +33,14 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         title="Reports"
         subtitle="Open financial, academic progress or attendance reports."
         actions={
-          <div className="flex flex-wrap gap-2"><Button asChild><Link href="/reports/finance">Financial reports</Link></Button><Button asChild variant="outline"><Link href="/attendance/reports">Attendance reports</Link></Button></div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/reports/finance">Financial reports</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/attendance/reports">Attendance reports</Link>
+            </Button>
+          </div>
         }
       />
       <Card>

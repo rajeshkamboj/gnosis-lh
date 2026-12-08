@@ -209,7 +209,7 @@ begin
    coalesce(sum(v.amount_paise) filter(where basis='expense_cash' and day>=p_from),0)::bigint paid
    from public.financial_report_movements v where v.institute_id=p_tenant and (v.posted_on<=p_to or v.basis='earned')
   ), lines as (
-   select ord::text id,p_to day,p_to posted_on,'' student,'' batch,'' method,reference,label,amount_paise,ord
+   select ord::text as id,p_to as day,p_to as posted_on,'' as student,'' as batch,'' as method,reference,label,amount_paise,ord
    from controls cross join movement cross join lateral (values
     (1,'Cash','Net fee cash',net_cash),(2,'Cash','Cash expense movement',paid),(3,'Cash','Net cash operating movement',net_cash-paid),
     (4,'Cash','Cash to tender journal difference',net_cash-tender),(5,'Accrual','Earned tuition by service date',earned),
