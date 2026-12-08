@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
   CalendarCheck,
@@ -27,58 +28,90 @@ const actions = [
   ['Send announcement', '/communications'],
 ] as const;
 
-export function DashboardOverview({
+export function DashboardMetrics({
   studentCount,
   batchCount,
   feeCollections,
   feeDue,
   daily,
-  holidays,
 }: {
   studentCount: number;
   batchCount: number;
   feeCollections: string;
   feeDue: string;
   daily: { eligible: number; marked: number; absent: number } | null;
-  holidays: { id: string; title: string; holiday_on: string }[];
+}) {
+  return (
+    <div className={metricsGrid}>
+      {metrics.map(([title, note, Icon], index) => (
+        <Card key={title} className="p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
+              <Icon size={17} aria-hidden />
+            </span>
+            <h2 className="text-sm font-semibold">{title}</h2>
+          </div>
+          <p
+            className="text-2xl font-bold tabular-nums"
+            aria-label={index === 4 && daily === null ? 'Not available' : undefined}
+          >
+            {
+              [
+                studentCount,
+                batchCount,
+                feeCollections,
+                feeDue,
+                daily && daily.eligible > 0 ? daily.marked + ' / ' + daily.eligible : '—',
+              ][index]
+            }
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {index === 4
+              ? daily
+                ? daily.eligible > 0
+                  ? daily.absent + ' absent · ' + (daily.eligible - daily.marked) + ' unmarked'
+                  : 'No eligible scheduled classes'
+                : 'Attendance data unavailable'
+              : note}
+          </p>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+const metricsGrid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5';
+
+export function DashboardMetricsLoading() {
+  return (
+    <div className={metricsGrid} role="status">
+      <span className="sr-only">Loading dashboard totals…</span>
+      {metrics.map(([title, note, Icon]) => (
+        <Card key={title} className="p-4" aria-hidden="true">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
+              <Icon size={17} />
+            </span>
+            <h2 className="text-sm font-semibold">{title}</h2>
+          </div>
+          <div className="h-8 w-16 rounded bg-muted motion-safe:animate-pulse" />
+          <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+export function DashboardOverview({
+  totals,
+  upcoming,
+}: {
+  totals: ReactNode;
+  upcoming: ReactNode;
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {metrics.map(([title, note, Icon], index) => (
-          <Card key={title} className="p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
-                <Icon size={17} aria-hidden />
-              </span>
-              <h2 className="text-sm font-semibold">{title}</h2>
-            </div>
-            <p
-              className="text-2xl font-bold tabular-nums"
-              aria-label={index === 4 && daily === null ? 'Not available' : undefined}
-            >
-              {
-                [
-                  studentCount,
-                  batchCount,
-                  feeCollections,
-                  feeDue,
-                  daily && daily.eligible > 0 ? daily.marked + ' / ' + daily.eligible : '—',
-                ][index]
-              }
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {index === 4
-                ? daily
-                  ? daily.eligible > 0
-                    ? daily.absent + ' absent · ' + (daily.eligible - daily.marked) + ' unmarked'
-                    : 'No eligible scheduled classes'
-                  : 'Attendance data unavailable'
-                : note}
-            </p>
-          </Card>
-        ))}
-      </div>
+      {totals}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.65fr_1fr_1fr]">
         <Card>
           <h2 className="font-bold">Revenue overview</h2>
@@ -110,6 +143,7 @@ export function DashboardOverview({
               <li key={href}>
                 <Link
                   href={href}
+                  prefetch={false}
                   className="flex min-h-11 items-center justify-between gap-2 rounded-sm text-sm font-semibold text-primary"
                 >
                   {title}
@@ -123,55 +157,65 @@ export function DashboardOverview({
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 font-bold">Upcoming activities</h2>
-          <div className="overflow-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted">
-                <tr>
-                  <th scope="col" className="rounded-l-md p-3">
-                    Activity
-                  </th>
-                  <th scope="col" className="rounded-r-md p-3">
-                    Date
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {holidays.length ? (
-                  holidays.map((holiday) => (
-                    <tr key={holiday.id} className="border-b border-border">
-                      <td className="px-3 py-3">
-                        <Link
-                          className="font-semibold text-primary"
-                          href={
-                            '/calendar?month=' +
-                            holiday.holiday_on.slice(0, 7) +
-                            '&day=' +
-                            holiday.holiday_on
-                          }
-                        >
-                          {holiday.title}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">Holiday</p>
-                      </td>
-                      <td className="px-3 py-3">{holiday.holiday_on}</td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={2} className="px-3 py-5 text-muted-foreground">
-                      No scheduled activities available.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {upcoming}
         </Card>
         <Card>
           <h2 className="mb-3 font-bold">Recent activity</h2>
           <p className="py-5 text-sm text-muted-foreground">No recent activity available.</p>
         </Card>
       </div>
+    </div>
+  );
+}
+
+export function DashboardHolidays({
+  holidays,
+}: {
+  holidays: { id: string; title: string; holiday_on: string }[];
+}) {
+  return (
+    <div className="overflow-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-muted">
+          <tr>
+            <th scope="col" className="rounded-l-md p-3">
+              Activity
+            </th>
+            <th scope="col" className="rounded-r-md p-3">
+              Date
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {holidays.length ? (
+            holidays.map((holiday) => (
+              <tr key={holiday.id} className="border-b border-border">
+                <td className="px-3 py-3">
+                  <Link
+                    className="font-semibold text-primary"
+                    href={
+                      '/calendar?month=' +
+                      holiday.holiday_on.slice(0, 7) +
+                      '&day=' +
+                      holiday.holiday_on
+                    }
+                  >
+                    {holiday.title}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">Holiday</p>
+                </td>
+                <td className="px-3 py-3">{holiday.holiday_on}</td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={2} className="px-3 py-5 text-muted-foreground">
+                No scheduled activities available.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

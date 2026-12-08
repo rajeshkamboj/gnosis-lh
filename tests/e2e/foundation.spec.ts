@@ -115,6 +115,10 @@ test('invite-only workspace enforces MFA, adapts to mobile and signs out', async
   await enroll(page);
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Workspace', exact: true })).toBeVisible();
+  await expect(
+    page.locator('aside').getByText('Demo administrator', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Active students', exact: true })).toBeVisible();
   await expect(page.getByText('No revenue data available')).toBeVisible();
   const authCookies = (await page.context().cookies()).filter(({ name }) =>
     name.includes('auth-token'),

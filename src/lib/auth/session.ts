@@ -27,7 +27,7 @@ export const requireWorkspace = cache(async () => {
 
   const { data: member, error } = await current.client
     .from('institute_members')
-    .select('role, institutes!inner(id, name, timezone, currency)')
+    .select('institutes!inner(id,name,timezone,currency), profiles(display_name)')
     .eq('profile_id', current.user.id)
     .eq('status', 'active')
     .eq('role', 'administrator')
@@ -36,7 +36,7 @@ export const requireWorkspace = cache(async () => {
     .maybeSingle()
     .overrideTypes<
       {
-        role: 'administrator';
+        profiles: { display_name: string } | null;
         institutes: { id: string; name: string; timezone: string; currency: string };
       },
       { merge: false }
@@ -44,15 +44,9 @@ export const requireWorkspace = cache(async () => {
   if (error) throw new Error('Workspace membership unavailable');
   if (!member) redirect('/unauthorized');
 
-  const { data: profile, error: profileError } = await current.client
-    .from('profiles')
-    .select('display_name')
-    .eq('id', current.user.id)
-    .maybeSingle();
-  if (profileError) throw new Error('Workspace profile unavailable');
-
   return {
     institute: member.institutes,
-    name: profile?.display_name || 'Administrator',
+    name: member.profiles?.display_name || 'Administrator',
+    client: current.client,
   };
 });

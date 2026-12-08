@@ -1,12 +1,10 @@
 import 'server-only';
 
 import { requireWorkspace } from '@/lib/auth/session';
-import { createClient } from '@/lib/supabase/server';
 import { localDate } from './validation';
 
 export async function registry() {
-  const [{ institute }, db] = await Promise.all([requireWorkspace(), createClient()]);
-  if (!db) throw new Error('Registry connection unavailable');
+  const { institute, client: db } = await requireWorkspace();
   return { db, id: institute.id, today: localDate(institute.timezone) };
 }
 
