@@ -21,6 +21,24 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm run format
+      - name: Save formatted Phase 7 sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-7-formatted-sources
+          path: |
+            src/lib/reporting/model.ts
+            src/lib/reporting/data.ts
+            src/lib/reporting/export.ts
+            src/app/(workspace)/reports/finance/download/route.ts
+            src/lib/reporting/actions.ts
+            src/app/(workspace)/reports/finance/page.tsx
+            src/components/reporting/expense-form.tsx
+            src/app/(workspace)/reports/expenses/page.tsx
+            tests/unit/reporting.test.mjs
+            docs/implementation/phase-7.md
+            src/app/(workspace)/reports/page.tsx
+            tests/e2e/foundation.spec.ts
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
