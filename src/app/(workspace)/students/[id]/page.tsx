@@ -138,6 +138,9 @@ export default async function StudentProfile({
         <Button asChild variant="outline">
           <Link href={root + '/progress'}>Progress report</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href={'/communications/consent?student=' + row.id}>Guardian consent</Link>
+        </Button>
       </nav>
       {mode === 'edit' ? (
         <Card>
