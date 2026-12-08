@@ -27,7 +27,9 @@ export const requireWorkspace = cache(async () => {
 
   const { data: member, error } = await current.client
     .from('institute_members')
-    .select('institutes!inner(id,name,timezone,currency), profiles(display_name)')
+    .select(
+      'institutes!institute_members_institute_id_fkey!inner(id,name,timezone,currency), profiles!institute_members_profile_id_fkey(display_name)',
+    )
     .eq('profile_id', current.user.id)
     .eq('status', 'active')
     .eq('role', 'administrator')
