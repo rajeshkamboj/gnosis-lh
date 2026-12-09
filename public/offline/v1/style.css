@@ -1,0 +1,146 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa;
+  --card: #fff;
+  --ink: #133044;
+  --line: #c8d8df;
+  --brand: #0b665a;
+  --button-text: #fff;
+  --error: #a83835;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10212e;
+    --card: #142c3a;
+    --ink: #edf8f8;
+    --line: #496574;
+    --brand: #83dec8;
+    --button-text: #10212e;
+    --error: #ffb5b0;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #103644;
+  color: #fff;
+  padding: 0.75rem max(1rem, env(safe-area-inset-left));
+}
+header img {
+  border-radius: 0.5rem;
+}
+main {
+  max-width: 48rem;
+  margin: auto;
+  padding: 1rem 1rem max(1.5rem, env(safe-area-inset-bottom));
+}
+h1 {
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.15;
+}
+h2 {
+  font-size: 1.2rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+p,
+ul {
+  margin: 0.5rem 0 1rem;
+}
+li + li {
+  margin-top: 0.5rem;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+a,
+summary {
+  color: var(--brand);
+  font-weight: 650;
+}
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+button,
+.primary,
+select,
+input {
+  min-height: 44px;
+  font: inherit;
+  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.65rem;
+  background: var(--card);
+  color: var(--ink);
+}
+button,
+.primary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.primary {
+  background: var(--brand);
+  color: var(--button-text);
+  border-color: var(--brand);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+fieldset {
+  margin: 0.75rem 0;
+  padding: 0;
+  border: 0;
+}
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.reason {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0;
+}
+.conflict {
+  color: var(--error);
+  font-weight: 650;
+}
