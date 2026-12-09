@@ -120,7 +120,7 @@ export function OfflineDevice({ scope, children }: { scope: string; children: Re
     <Device value={{ scope, status, installed }}>
       {(!online || Boolean(status?.pending) || Boolean(status?.expired)) && (
         <div
-          className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm"
+          className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm lg:ml-56"
           role="status"
         >
           {!online && (

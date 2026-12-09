@@ -232,7 +232,12 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     .selectOption({ label: 'Demo maths · 2026-03-20' });
   await page.getByLabel('Date in cycle').fill('2026-03-20');
   await page.getByRole('button', { name: 'Preview invoice' }).click();
-  await expect(page.getByText(/Tuition subtotal/)).toContainText('464.61');
+  await expect(
+    page
+      .locator('#workspace-content')
+      .getByText(/Tuition subtotal/)
+      .filter({ visible: true }),
+  ).toContainText('464.61');
   await expect(page.getByRole('button', { name: 'Issue invoice' })).toHaveCount(0);
   await page.screenshot({
     path: 'test-results/screenshots/phase-3-invoice-preview.png',
@@ -322,7 +327,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
 
   await page.getByLabel('This is a private device', { exact: false }).check();
   await page.getByRole('button', { name: 'Download this register' }).click();
-  await expect(page.getByText('Register downloaded.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Register downloaded.' })).toBeVisible();
   const offline = '/offline/v1/attendance.html';
   await page.context().setOffline(true);
   await page.goto('/students?private=never-cache');
@@ -368,9 +373,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await expect(page.getByText('1 pending draft(s).')).toHaveCount(0);
   await page.unroute('**/api/attendance/offline');
   await page.goto(registerUrl);
-  await expect(page.getByText('Saved · revision 2')).toBeVisible();
+  await expect(page.getByText('Saved · revision 2').filter({ visible: true })).toBeVisible();
   await page.getByRole('button', { name: 'Download this register' }).click();
-  await expect(page.getByText('Register downloaded.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Register downloaded.' })).toBeVisible();
 
   const offlineTab = await page.context().newPage();
   await offlineTab.goto(offline);
