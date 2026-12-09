@@ -8,6 +8,8 @@ import { AttendanceOperation } from '@/components/attendance/operations';
 import { AttendanceNav, AttendanceUnavailable, ScopeFilter } from '@/components/attendance/shared';
 import { param, type SearchParams } from '@/lib/registry/data';
 import { attendanceWorkspace, missingAttendance, parseDay, uuid } from '@/lib/attendance/queries';
+import { DaySchedule } from '@/components/attendance/day-schedule';
+import { daySchedule } from '@/lib/attendance/today';
 import { contextSchema } from '@/lib/attendance/model';
 
 export const metadata = { title: 'Attendance register' };
@@ -17,10 +19,8 @@ export default async function Attendance({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const [{ id, db, today, batches }, params] = await Promise.all([
-    attendanceWorkspace(),
-    searchParams,
-  ]);
+  const [ctx, params] = await Promise.all([attendanceWorkspace(), searchParams]);
+  const { id, db, today, batches } = ctx;
   const day = parseDay(params, 'day', today);
   const batch = uuid(param(params, 'batch'));
   const result = batch
@@ -50,7 +50,7 @@ export default async function Attendance({
       {result && missingAttendance(result.error) ? (
         <AttendanceUnavailable />
       ) : !register ? (
-        <Card>Choose a batch and class date to open its register.</Card>
+        <DaySchedule day={day} today={today} classes={await daySchedule(ctx, day)} limit={null} />
       ) : register.holiday ? (
         <Card className="bg-slate-100 dark:bg-slate-900">
           <h2 className="font-bold">Holiday · {register.holiday}</h2>

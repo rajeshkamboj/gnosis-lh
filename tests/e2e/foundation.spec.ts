@@ -108,6 +108,31 @@ test('public sign-in does not provision an unknown account', async ({ page }) =>
   expect(data?.users.some((user) => user.email === email)).toBe(false);
 });
 
+async function capturePhase10(page: Page, screen: string) {
+  await mkdir('test-results/screenshots', { recursive: true });
+  for (const [width, height, device] of [
+    [1440, 960, 'desktop'],
+    [390, 844, 'mobile'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const theme of ['light', 'dark']) {
+      await page.locator('summary[aria-label="Change theme"]').click();
+      await page.getByRole('button', { name: theme, exact: true }).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp('(^| )' + theme + '( |$)'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: 'test-results/screenshots/phase-10-' + screen + '-' + device + '-' + theme + '.png',
+        fullPage: true,
+      });
+    }
+  }
+  await page.locator('summary[aria-label="Change theme"]').click();
+  await page.getByRole('button', { name: 'light', exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+}
+
 test('invite-only workspace enforces MFA, adapts to mobile and signs out', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   const email = await createUser(true);
@@ -120,6 +145,14 @@ test('invite-only workspace enforces MFA, adapts to mobile and signs out', async
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Active students', exact: true })).toBeVisible();
   await expect(page.getByText('No revenue data available')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today at Gnosis' })).toBeVisible();
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  await capturePhase10(page, 'dashboard-sparse');
   const authCookies = (await page.context().cookies()).filter(({ name }) =>
     name.includes('auth-token'),
   );
@@ -308,9 +341,20 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByRole('button', { name: 'Save timetable period' }).click();
   await expect(page.getByRole('table').getByText('16:00').filter({ visible: true })).toBeVisible();
 
+  await page.goto('/students');
+  await expect(
+    page.getByRole('link', { name: 'Demo student' }).filter({ visible: true }),
+  ).toBeVisible();
+  await capturePhase10(page, 'students');
+
   const registerUrl = '/attendance?batch=' + batch + '&day=' + day;
   const otherTab = await page.context().newPage();
-  await Promise.all([page.goto(registerUrl), otherTab.goto(registerUrl)]);
+  await Promise.all([page.goto('/dashboard'), otherTab.goto(registerUrl)]);
+  await expect(page.getByText('Grade 6', { exact: true })).toBeVisible();
+  await capturePhase10(page, 'dashboard-populated');
+  await page.getByRole('link', { name: 'Open register for Demo maths' }).click();
+  await capturePhase10(page, 'attendance');
+  await expect(page).toHaveURL(new RegExp('/attendance\\?batch=' + batch + '&day=' + day + '$'));
   await page.getByRole('button', { name: 'Absent for Demo student' }).click();
   await otherTab.getByRole('button', { name: 'Present for Demo student' }).click();
   await Promise.all([
@@ -328,6 +372,13 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     })
     .toBe(1);
   await otherTab.close();
+  if (await page.getByRole('button', { name: 'Reload current register' }).isVisible()) {
+    await Promise.all([
+      page.waitForEvent('dialog').then((dialog) => dialog.accept()),
+      page.getByRole('button', { name: 'Reload current register' }).click(),
+    ]);
+    await expect(page.getByRole('button', { name: 'Reload current register' })).toHaveCount(0);
+  }
 
   await page.goto(registerUrl);
   await expect(page.getByText('Saved · revision 1').filter({ visible: true })).toBeVisible();
@@ -337,6 +388,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.screenshot({ path: 'test-results/screenshots/phase-4-register-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 960 });
 
+  await page.locator('summary').filter({ hasText: 'Offline attendance' }).click();
   await page
     .getByLabel('This is a private device', { exact: false })
     .filter({ visible: true })
@@ -394,6 +446,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.unroute('**/api/attendance/offline');
   await page.goto(registerUrl);
   await expect(page.getByText('Saved · revision 2').filter({ visible: true })).toBeVisible();
+  await page.locator('summary').filter({ hasText: 'Offline attendance' }).click();
   await page.getByRole('button', { name: 'Download this register' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Register downloaded.' })).toBeVisible();
 

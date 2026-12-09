@@ -2,37 +2,44 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EmptyState, StatusPill, type Tone } from '@/components/ui/workspace-states';
 import type { Field } from './form';
 import { grades, type Student, type Batch } from '@/lib/registry/data';
 
 export function Status({ value }: { value: string }) {
-  return (
-    <span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs font-semibold capitalize">
-      {value}
-    </span>
-  );
+  const tones: Record<string, Tone> = {
+    active: 'success',
+    published: 'success',
+    paid: 'success',
+    scheduled: 'info',
+    marking: 'info',
+    released: 'neutral',
+    overdue: 'warning',
+    draft: 'warning',
+    cancelled: 'neutral',
+    reversed: 'danger',
+  };
+  const label = value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' ');
+  return <StatusPill tone={tones[value.toLowerCase()] ?? 'neutral'}>{label}</StatusPill>;
 }
 
 export function RegistryTable({
   headers,
   rows,
   empty,
+  emptyAction,
 }: {
   headers: string[];
   rows: { id: string; cells: ReactNode[] }[];
   empty: string;
+  emptyAction?: ReactNode;
 }) {
-  if (!rows.length)
-    return (
-      <Card>
-        <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>
-      </Card>
-    );
+  if (!rows.length) return <EmptyState title={empty} action={emptyAction} />;
   return (
-    <Card className="p-0">
+    <Card className="overflow-hidden p-0 sm:p-0">
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-muted">
+          <thead className="bg-inset text-xs text-muted-foreground">
             <tr>
               {headers.map((header) => (
                 <th key={header} scope="col" className="px-4 py-3">
@@ -43,9 +50,9 @@ export function RegistryTable({
           </thead>
           <tbody className="divide-y divide-border">
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} className="hover:bg-inset">
                 {row.cells.map((cell, index) => (
-                  <td key={headers[index]} className="px-4 py-3">
+                  <td key={headers[index]} className="px-4 py-3 align-middle">
                     {cell}
                   </td>
                 ))}
@@ -106,7 +113,15 @@ export function Pagination({
 }
 
 export const studentFields = (row?: Student): Field[] => [
-  ...(!row ? [{ name: 'public_code', label: 'Student ID' }] : []),
+  ...(!row
+    ? [
+        {
+          name: 'public_code',
+          label: 'Student ID',
+          help: 'Use a unique ID from your institute register.',
+        },
+      ]
+    : []),
   { name: 'name', label: 'Full name', defaultValue: row?.name },
   { name: 'father_name', label: 'Father’s name', defaultValue: row?.father_name },
   { name: 'birth_date', label: 'Date of birth', type: 'date', defaultValue: row?.birth_date },
@@ -153,7 +168,12 @@ export const batchFields = (row?: Batch): Field[] => [
   ...(row
     ? []
     : [
-        { name: 'start_on', label: 'First active day', type: 'date' } as const,
+        {
+          name: 'start_on',
+          label: 'First active day',
+          type: 'date',
+          help: 'The first date this batch can be active.',
+        } as const,
         { name: 'monthly_paise', label: 'Monthly fee (₹)' },
       ]),
 ];

@@ -3,7 +3,7 @@ import { PageHeading } from '@/components/page-heading';
 import { RegistryTable, Pagination, Status } from '@/components/registry/display';
 import { selectClass } from '@/components/registry/styles';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { FilterToolbar } from '@/components/registry/filter-toolbar';
 import { Input } from '@/components/ui/input';
 import {
   grades,
@@ -80,50 +80,72 @@ export default async function Batches({ searchParams }: { searchParams: Promise<
           </Button>
         }
       />
-      <Card>
-        <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-          <label className="text-sm">
-            Search batches
-            <Input name="q" defaultValue={q} placeholder="Batch name" className="mt-1" />
-          </label>
-          <label className="text-sm">
-            Subject
-            <Input
-              name="subject"
-              defaultValue={subject}
-              placeholder="All subjects"
-              className="mt-1"
-            />
-          </label>
-          <label className="text-sm">
-            Grade
-            <select name="grade" defaultValue={grade} className={selectClass + ' mt-1'}>
-              <option value="">All grades</option>
-              {grades.map((g) => (
-                <option key={g.value} value={g.value}>
-                  {g.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Status
-            <select name="status" defaultValue={status} className={selectClass + ' mt-1'}>
-              <option value="active">Active</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="closed">Closed</option>
-              <option value="all">All visible</option>
-              <option value="archived">Archived</option>
-            </select>
-          </label>
-          <Button type="submit" variant="outline">
-            Apply filters
-          </Button>
-        </form>
-      </Card>
+      <FilterToolbar
+        path="/batches"
+        chips={[
+          q && 'Search: ' + q,
+          subject && 'Subject: ' + subject,
+          grade && 'Grade ' + grade,
+          status !== 'active' && 'Status: ' + status,
+        ].filter((chip): chip is string => Boolean(chip))}
+        advanced={
+          <>
+            <label className="text-sm">
+              Subject
+              <Input
+                name="subject"
+                defaultValue={subject}
+                placeholder="All subjects"
+                className="mt-1"
+              />
+            </label>
+            <label className="text-sm">
+              Grade
+              <select name="grade" defaultValue={grade} className={selectClass + ' mt-1'}>
+                <option value="">All grades</option>
+                {grades.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        }
+      >
+        <label className="text-sm">
+          Search batches
+          <Input name="q" defaultValue={q} placeholder="Batch name" className="mt-1" />
+        </label>
+        <label className="text-sm">
+          Status
+          <select name="status" defaultValue={status} className={selectClass + ' mt-1'}>
+            <option value="active">Active</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="closed">Closed</option>
+            <option value="all">All visible</option>
+            <option value="archived">Archived</option>
+          </select>
+        </label>
+      </FilterToolbar>
       <RegistryTable
         headers={['Batch', 'Subject', 'Grade', 'Weekly schedule', 'Monthly plan', 'Status']}
-        empty="No batches match these filters."
+        empty={
+          q || subject || grade || status !== 'active'
+            ? 'No batches match these filters.'
+            : 'No active batches yet.'
+        }
+        emptyAction={
+          q || subject || grade || status !== 'active' ? (
+            <Link href="/batches" className="font-semibold text-primary">
+              Clear filters
+            </Link>
+          ) : (
+            <Link href="/batches/new" className="font-semibold text-primary">
+              Create a batch
+            </Link>
+          )
+        }
         rows={(data ?? []).map((b) => {
           const plan = plans.data?.find((p) => p.batch_id === b.id);
           const days = sessions.data

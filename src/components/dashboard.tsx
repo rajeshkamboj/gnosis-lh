@@ -1,221 +1,233 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   CalendarCheck,
   ChartNoAxesCombined,
   CircleAlert,
   Layers3,
-  PieChart,
+  MessagesSquare,
   Users,
   WalletCards,
 } from 'lucide-react';
 import { Card } from './ui/card';
+import { EmptyState } from './ui/workspace-states';
 
 const metrics = [
-  ['Active students', 'Visible active student records', Users],
-  ['Active batches', 'Active on the institute date', Layers3],
-  ['Fee collections', 'Gross confirmed receipts this month', WalletCards],
-  ['Pending dues', 'Outstanding invoice balances', CircleAlert],
-  ['Today’s attendance', 'Attendance module pending', CalendarCheck],
+  [
+    'Active students',
+    'Current registry',
+    '/students',
+    Users,
+    'bg-learning-surface text-learning-ink',
+  ],
+  ['Active batches', 'On the institute date', '/batches', Layers3, 'bg-info-surface text-info-ink'],
+  [
+    'Fee collections',
+    'Confirmed receipts this month, before refunds',
+    '/reports/finance?basis=cash',
+    WalletCards,
+    'bg-success-surface text-success-ink',
+  ],
+  [
+    'Pending dues',
+    'Outstanding invoice balances',
+    '/reports/finance?basis=dues',
+    CircleAlert,
+    'bg-warning-surface text-warning-ink',
+  ],
+  [
+    'Today’s attendance',
+    'Eligible marks recorded',
+    '/attendance',
+    CalendarCheck,
+    'bg-brand-surface text-primary',
+  ],
 ] as const;
 const actions = [
-  ['Add student', '/students/new'],
-  ['Create batch', '/batches/new'],
-  ['Mark attendance', '/attendance'],
-  ['Collect fee', '/fees'],
-  ['Create examination', '/exams'],
-  ['Send announcement', '/communications'],
+  ['Add student', '/students/new', Users],
+  ['Collect fee', '/fees', WalletCards],
+  ['Create exam', '/exams/new', CalendarCheck],
+  ['Prepare notice', '/communications', MessagesSquare],
 ] as const;
+const metricsGrid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5';
 
 export function DashboardMetrics({
-  studentCount,
-  batchCount,
-  feeCollections,
-  feeDue,
-  daily,
+  values,
+  attendanceNote,
+  month,
 }: {
-  studentCount: number;
-  batchCount: number;
-  feeCollections: string;
-  feeDue: string;
-  daily: { eligible: number; marked: number; absent: number } | null;
+  values: (string | number | null)[];
+  attendanceNote: string;
+  month: string;
 }) {
   return (
     <div className={metricsGrid}>
-      {metrics.map(([title, note, Icon], index) => (
-        <Card key={title} className="p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
-              <Icon size={17} aria-hidden />
+      {metrics.map(([title, note, href, Icon, tone], index) => (
+        <Link
+          key={title}
+          href={href}
+          prefetch={false}
+          className="group min-w-0 rounded-2xl border border-border bg-card p-3 transition-colors hover:bg-inset sm:p-4"
+        >
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <span className={'grid size-9 shrink-0 place-items-center rounded-xl ' + tone}>
+              <Icon size={18} aria-hidden />
             </span>
-            <h2 className="text-sm font-semibold">{title}</h2>
+            <ArrowUpRight
+              size={15}
+              className="text-muted-foreground group-hover:text-primary"
+              aria-hidden
+            />
           </div>
-          <p
-            className="text-2xl font-bold tabular-nums"
-            aria-label={index === 4 && daily === null ? 'Not available' : undefined}
-          >
-            {
-              [
-                studentCount,
-                batchCount,
-                feeCollections,
-                feeDue,
-                daily && daily.eligible > 0 ? daily.marked + ' / ' + daily.eligible : '—',
-              ][index]
-            }
+          <p className="break-words text-xl leading-tight font-semibold tracking-tight tabular-nums sm:text-2xl">
+            {values[index] ?? '—'}
           </p>
+          <h2 className="mt-1 text-sm font-semibold">{title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {index === 4
-              ? daily
-                ? daily.eligible > 0
-                  ? daily.absent + ' absent · ' + (daily.eligible - daily.marked) + ' unmarked'
-                  : 'No eligible scheduled classes'
-                : 'Attendance data unavailable'
-              : note}
+              ? attendanceNote
+              : index === 2
+                ? month + ' · Confirmed gross receipts'
+                : note}
           </p>
-        </Card>
+        </Link>
       ))}
     </div>
   );
 }
-
-const metricsGrid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5';
 
 export function DashboardMetricsLoading() {
   return (
     <div className={metricsGrid} role="status">
-      <span className="sr-only">Loading dashboard totals…</span>
-      {metrics.map(([title, note, Icon]) => (
-        <Card key={title} className="p-4" aria-hidden="true">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-primary">
-              <Icon size={17} />
-            </span>
-            <h2 className="text-sm font-semibold">{title}</h2>
-          </div>
-          <div className="h-8 w-16 rounded bg-muted motion-safe:animate-pulse" />
-          <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      <span className="sr-only">Loading dashboard totals.</span>
+      {metrics.map(([title]) => (
+        <Card key={title} aria-hidden className="min-h-28">
+          <div className="mb-3 size-9 rounded-lg bg-muted motion-safe:animate-pulse" />
+          <p className="text-sm font-medium text-muted-foreground">{title}</p>
         </Card>
       ))}
     </div>
   );
 }
 
-export function DashboardOverview({
-  totals,
-  upcoming,
+export function DashboardActions() {
+  return (
+    <Card>
+      <h2 className="text-lg font-semibold tracking-tight">Quick actions</h2>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+        {actions.map(([title, href, Icon]) => (
+          <li key={href}>
+            <Link
+              prefetch={false}
+              href={href}
+              className="flex min-h-11 items-center gap-2.5 rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-inset"
+            >
+              <Icon size={16} className="shrink-0 text-primary" aria-hidden />
+              <span className="flex-1">{title}</span>
+              <ArrowRight size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export function PanelHeading({
+  title,
+  href,
+  link,
 }: {
-  totals: ReactNode;
-  upcoming: ReactNode;
+  title: string;
+  href?: string;
+  link?: string;
 }) {
   return (
-    <div className="space-y-4">
-      {totals}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.65fr_1fr_1fr]">
-        <Card>
-          <h2 className="font-bold">Revenue overview</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Cash collected by period</p>
-          <div className="mt-4 grid min-h-44 place-items-center rounded-lg border border-dashed border-field p-4 text-center">
-            <div>
-              <ChartNoAxesCombined className="mx-auto mb-2 text-primary" aria-hidden />
-              <p className="text-sm font-semibold">No revenue data available</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Confirmed payments will appear here.
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card>
-          <h2 className="font-bold">Students by class</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Active students by grade</p>
-          <div className="mt-4 grid min-h-44 place-items-center rounded-lg border border-dashed border-field p-4 text-center">
-            <div>
-              <PieChart className="mx-auto mb-2 text-primary" aria-hidden />
-              <p className="text-sm font-semibold">No class data available</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="md:col-span-2 xl:col-span-1">
-          <h2 className="mb-2 font-bold">Quick actions</h2>
-          <ul className="divide-y divide-border">
-            {actions.map(([title, href]) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  prefetch={false}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-sm text-sm font-semibold text-primary"
-                >
-                  {title}
-                  <ArrowUpRight size={15} aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 font-bold">Upcoming activities</h2>
-          {upcoming}
-        </Card>
-        <Card>
-          <h2 className="mb-3 font-bold">Recent activity</h2>
-          <p className="py-5 text-sm text-muted-foreground">No recent activity available.</p>
-        </Card>
-      </div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      {href && (
+        <Link
+          href={href}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-primary"
+        >
+          {link} <ArrowUpRight size={15} aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }
 
-export function DashboardHolidays({
-  holidays,
+export function DashboardBars({
+  title,
+  href,
+  link,
+  items,
+  empty,
 }: {
-  holidays: { id: string; title: string; holiday_on: string }[];
+  title: string;
+  href: string;
+  link: string;
+  items: { label: string; value: number; formatted: string }[] | null;
+  empty: string;
+}) {
+  const maximum = Math.max(1, ...(items ?? []).map((item) => Math.abs(item.value)));
+  return (
+    <Card className="min-w-0">
+      <PanelHeading title={title} href={href} link={link} />
+      {items?.length ? (
+        <ul className="space-y-3 text-sm">
+          {items.map((item) => (
+            <li key={item.label}>
+              <div className="mb-1 flex justify-between gap-2">
+                <span className="min-w-0 break-words text-muted-foreground">{item.label}</span>
+                <strong className="shrink-0 tabular-nums">{item.formatted}</strong>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted" aria-hidden>
+                <div
+                  className={
+                    'h-full rounded-full ' + (item.value < 0 ? 'bg-destructive' : 'bg-primary')
+                  }
+                  style={{ width: (Math.abs(item.value) * 100) / maximum + '%' }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title={items === null ? 'Data unavailable here' : empty} />
+      )}
+    </Card>
+  );
+}
+
+export function DashboardActivity({
+  items,
+}: {
+  items: { id: string; title: string; date: string }[] | null;
 }) {
   return (
-    <div className="overflow-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted">
-          <tr>
-            <th scope="col" className="rounded-l-md p-3">
-              Activity
-            </th>
-            <th scope="col" className="rounded-r-md p-3">
-              Date
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {holidays.length ? (
-            holidays.map((holiday) => (
-              <tr key={holiday.id} className="border-b border-border">
-                <td className="px-3 py-3">
-                  <Link
-                    className="font-semibold text-primary"
-                    href={
-                      '/calendar?month=' +
-                      holiday.holiday_on.slice(0, 7) +
-                      '&day=' +
-                      holiday.holiday_on
-                    }
-                  >
-                    {holiday.title}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">Holiday</p>
-                </td>
-                <td className="px-3 py-3">{holiday.holiday_on}</td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan={2} className="px-3 py-5 text-muted-foreground">
-                No scheduled activities available.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+    <Card>
+      <PanelHeading title="Recent activity" />
+      {items?.length ? (
+        <ul className="divide-y divide-border text-sm">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex items-center gap-2.5">
+                <ChartNoAxesCombined size={15} className="shrink-0 text-primary" aria-hidden />
+                {item.title}
+              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">{item.date}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          title={items === null ? 'Activity unavailable' : 'No activity yet'}
+          description="Student changes, attendance saves and confirmed payments will appear here."
+        />
+      )}
+    </Card>
   );
 }

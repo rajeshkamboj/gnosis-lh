@@ -350,8 +350,20 @@ export default async function StudentProfile({
               ) : (
                 <p className="text-sm text-muted-foreground">No current enrolments.</p>
               )}
-              <Button asChild variant="outline" className="mt-4">
-                <Link href={root + '?view=enrolments'}>View enrolment history</Link>
+              <Button
+                asChild
+                variant={active.length || row.archived_at ? 'outline' : 'default'}
+                className="mt-4"
+              >
+                <Link
+                  href={
+                    root +
+                    '?view=enrolments' +
+                    (!active.length && !row.archived_at ? '#placement' : '')
+                  }
+                >
+                  {active.length || row.archived_at ? 'View enrolment history' : 'Add to batch'}
+                </Link>
               </Button>
             </Card>
           </div>

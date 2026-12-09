@@ -151,7 +151,21 @@ export default async function BatchProfile({
               <Link href="/batches">All batches</Link>
             </Button>
             <Button asChild>
-              <Link href="/students">Find a student to enrol</Link>
+              <Link
+                href={
+                  tab === 'timetable'
+                    ? href + '?view=roster'
+                    : !sessions.data?.length && state !== 'Archived' && state !== 'Closed'
+                      ? href + '?view=timetable'
+                      : '/students'
+                }
+              >
+                {tab === 'timetable'
+                  ? 'Open roster'
+                  : !sessions.data?.length && state !== 'Archived' && state !== 'Closed'
+                    ? 'Set timetable'
+                    : 'Find a student to enrol'}
+              </Link>
             </Button>
           </>
         }

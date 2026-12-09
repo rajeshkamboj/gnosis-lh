@@ -7,9 +7,9 @@ import type { Choice } from '@/lib/attendance/queries';
 import { marks, type Mark } from '@/lib/attendance/model';
 
 export const markColors: Record<Mark, string> = {
-  present: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
-  absent: 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200',
-  leave: 'bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200',
+  present: 'bg-success-surface text-success-ink',
+  absent: 'bg-danger-surface text-danger-ink',
+  leave: 'bg-warning-surface text-warning-ink',
 };
 export function MarkBadge({ status }: { status: Mark | null }) {
   return (
@@ -70,7 +70,7 @@ export function ScopeFilter({
 }) {
   return (
     <Card>
-      <form className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]">
+      <form className="grid items-end gap-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
