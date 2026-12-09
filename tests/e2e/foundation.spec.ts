@@ -167,41 +167,51 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await expect(page).toHaveURL(/\/dashboard$/);
   test.setTimeout(150_000);
   await page.goto('/batches/new');
-  await page.getByLabel('Batch name').fill('Demo maths');
-  await page.getByLabel('Subject').fill('Mathematics');
-  await page.getByLabel('Grade').selectOption('6');
-  await page.getByLabel('First active day').fill('2026-01-01');
-  await page.getByLabel('Monthly fee').fill('1200.25');
+  await page.getByLabel('Batch name').filter({ visible: true }).fill('Demo maths');
+  await page.getByLabel('Subject').filter({ visible: true }).fill('Mathematics');
+  await page.getByLabel('Grade').filter({ visible: true }).selectOption('6');
+  await page.getByLabel('First active day').filter({ visible: true }).fill('2026-01-01');
+  await page.getByLabel('Monthly fee').filter({ visible: true }).fill('1200.25');
   await page.getByRole('button', { name: 'Save batch' }).click();
   await expect(page.getByRole('heading', { name: 'Demo maths' })).toBeVisible();
   const batchUrl = page.url();
 
   await page.goto('/students/new');
-  await page.getByLabel('Student ID').fill('SYNTHETIC-1');
-  await page.getByLabel('Full name').fill('Demo student');
-  await page.getByLabel('Father’s name').fill('Demo parent');
-  await page.getByLabel('Date of birth').fill('2015-01-01');
-  await page.getByLabel('Admission date').fill('2026-01-01');
-  await page.getByLabel('School').fill('Demo school');
-  await page.getByLabel('Grade').selectOption('6');
-  await page.getByLabel('Primary WhatsApp number').fill('9000000000');
+  await page.getByLabel('Student ID').filter({ visible: true }).fill('SYNTHETIC-1');
+  await page.getByLabel('Full name').filter({ visible: true }).fill('Demo student');
+  await page.getByLabel('Father’s name').filter({ visible: true }).fill('Demo parent');
+  await page.getByLabel('Date of birth').filter({ visible: true }).fill('2015-01-01');
+  await page.getByLabel('Admission date').filter({ visible: true }).fill('2026-01-01');
+  await page.getByLabel('School').filter({ visible: true }).fill('Demo school');
+  await page.getByLabel('Grade').filter({ visible: true }).selectOption('6');
+  await page.getByLabel('Primary WhatsApp number').filter({ visible: true }).fill('9000000000');
   await page.getByRole('button', { name: 'Save student' }).click();
   await expect(page.getByRole('heading', { name: 'Demo student' })).toBeVisible();
   const studentUrl = page.url();
   await page.getByRole('link', { name: 'Enrolments', exact: true }).click();
   const placement = async (date: string) => {
-    await page.getByLabel('Destination batch').selectOption({ label: 'Demo maths' });
-    await page.getByLabel('Joining date', { exact: true }).fill(date);
+    await page
+      .getByLabel('Destination batch')
+      .filter({ visible: true })
+      .selectOption({ label: 'Demo maths' });
+    await page.getByLabel('Joining date', { exact: true }).filter({ visible: true }).fill(date);
     await page.getByRole('button', { name: 'Review placement' }).click();
     await page.getByRole('button', { name: 'Confirm enrolment' }).click();
   };
   await placement('2026-01-01');
-  await page.getByLabel('Last active day (included)').fill('2026-02-12');
-  await page.getByLabel('Reason', { exact: true }).fill('Synthetic release');
+  await page.getByLabel('Last active day (included)').filter({ visible: true }).fill('2026-02-12');
+  await page
+    .getByLabel('Reason', { exact: true })
+    .filter({ visible: true })
+    .fill('Synthetic release');
   await page.getByRole('button', { name: 'Confirm release from this batch' }).click();
-  await expect(page.getByRole('table').getByText('2026-02-12')).toBeVisible();
+  await expect(
+    page.getByRole('table').getByText('2026-02-12').filter({ visible: true }),
+  ).toBeVisible();
   await placement('2026-03-20');
-  await expect(page.getByRole('table').getByText('2026-03-20')).toBeVisible();
+  await expect(
+    page.getByRole('table').getByText('2026-03-20').filter({ visible: true }),
+  ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-02-13');
   await expect(
     page.getByText('No students are eligible for this batch on that date.'),
@@ -222,7 +232,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto(studentUrl);
   await page.getByRole('link', { name: 'Fee ledger', exact: true }).click();
-  await expect(page.getByText('Finance preview', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Finance preview', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Calculate tuition for a billing cycle' }),
@@ -230,7 +242,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page
     .getByRole('combobox', { name: 'Enrolment', exact: true })
     .selectOption({ label: 'Demo maths · 2026-03-20' });
-  await page.getByLabel('Date in cycle').fill('2026-03-20');
+  await page.getByLabel('Date in cycle').filter({ visible: true }).fill('2026-03-20');
   await page.getByRole('button', { name: 'Preview invoice' }).click();
   await expect(
     page
@@ -289,12 +301,12 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   const weekday = ((nowInInstitute.getUTCDay() + 6) % 7) + 1;
   const batch = new URL(batchUrl).pathname.split('/').at(-1)!;
   await page.goto(batchUrl + '?view=timetable');
-  await page.getByLabel('Weekday').selectOption(String(weekday));
-  await page.getByLabel('Effective from').fill(day);
-  await page.getByLabel('Local start time').fill('16:00');
-  await page.getByLabel('Local end time').fill('17:00');
+  await page.getByLabel('Weekday').filter({ visible: true }).selectOption(String(weekday));
+  await page.getByLabel('Effective from').filter({ visible: true }).fill(day);
+  await page.getByLabel('Local start time').filter({ visible: true }).fill('16:00');
+  await page.getByLabel('Local end time').filter({ visible: true }).fill('17:00');
   await page.getByRole('button', { name: 'Save timetable period' }).click();
-  await expect(page.getByRole('table').getByText('16:00')).toBeVisible();
+  await expect(page.getByRole('table').getByText('16:00').filter({ visible: true })).toBeVisible();
 
   const registerUrl = '/attendance?batch=' + batch + '&day=' + day;
   const otherTab = await page.context().newPage();
@@ -318,14 +330,17 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await otherTab.close();
 
   await page.goto(registerUrl);
-  await expect(page.getByText('Saved · revision 1')).toBeVisible();
+  await expect(page.getByText('Saved · revision 1').filter({ visible: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByRole('button', { name: 'Save register' })).toBeInViewport();
   await page.screenshot({ path: 'test-results/screenshots/phase-4-register-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 960 });
 
-  await page.getByLabel('This is a private device', { exact: false }).check();
+  await page
+    .getByLabel('This is a private device', { exact: false })
+    .filter({ visible: true })
+    .check();
   await page.getByRole('button', { name: 'Download this register' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Register downloaded.' })).toBeVisible();
   const offline = '/offline/v1/attendance.html';
@@ -333,12 +348,15 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.goto('/students?private=never-cache');
   await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
   await page.getByRole('link', { name: 'Open offline attendance' }).click();
-  await page.getByLabel('Demo student').selectOption('leave');
-  await page.getByLabel('Reason for editing').fill('Synthetic offline change');
+  await page.getByLabel('Demo student').filter({ visible: true }).selectOption('leave');
+  await page
+    .getByLabel('Reason for editing')
+    .filter({ visible: true })
+    .fill('Synthetic offline change');
   await page.getByRole('button', { name: 'Queue attendance' }).click();
-  await expect(page.getByText('1 pending draft(s).')).toBeVisible();
+  await expect(page.getByText('1 pending draft(s).').filter({ visible: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('1 pending draft(s).')).toBeVisible();
+  await expect(page.getByText('1 pending draft(s).').filter({ visible: true })).toBeVisible();
   const cachedPaths = await page.evaluate(async () =>
     (await (await caches.open('gnosis-shell-1')).keys()).map(
       (request) => new URL(request.url).pathname,
@@ -362,7 +380,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     await route.abort('failed');
   });
   await page.context().setOffline(false);
-  await expect(page.getByText('Sync could not be confirmed', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Sync could not be confirmed', { exact: false }).filter({ visible: true }),
+  ).toBeVisible();
   await page.unroute('**/api/attendance/offline');
   await page.route('**/api/attendance/offline', async (route) => {
     if (route.request().method() === 'POST')
@@ -381,10 +401,13 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await offlineTab.goto(offline);
   await expect(offlineTab.getByLabel('Demo student')).toBeVisible();
   await page.context().setOffline(true);
-  await offlineTab.getByLabel('Demo student').selectOption('present');
-  await offlineTab.getByLabel('Reason for editing').fill('Synthetic holiday conflict draft');
+  await offlineTab.getByLabel('Demo student').filter({ visible: true }).selectOption('present');
+  await offlineTab
+    .getByLabel('Reason for editing')
+    .filter({ visible: true })
+    .fill('Synthetic holiday conflict draft');
   await offlineTab.getByRole('button', { name: 'Queue attendance' }).click();
-  await expect(offlineTab.getByText('1 pending draft(s).')).toBeVisible();
+  await expect(offlineTab.getByText('1 pending draft(s).').filter({ visible: true })).toBeVisible();
   await offlineTab.close();
   // Pause all POSTs until the holiday is published to reproduce a stale draft.
   await page.route('**/api/attendance/offline', async (route) => {
@@ -393,17 +416,28 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   });
   await page.context().setOffline(false);
   await page.goto('/calendar/holidays?batch=' + batch + '&day=' + day);
-  await expect(page.getByText('Registers that will be cancelled')).toBeVisible();
-  await page.getByLabel('Holiday name').fill('Synthetic holiday');
-  await page.getByLabel('Reason').fill('Synthetic holiday conflict');
-  await page.getByLabel('Cancel the listed registers and keep their audit history').check();
+  await expect(
+    page.getByText('Registers that will be cancelled').filter({ visible: true }),
+  ).toBeVisible();
+  await page.getByLabel('Holiday name').filter({ visible: true }).fill('Synthetic holiday');
+  await page.getByLabel('Reason').filter({ visible: true }).fill('Synthetic holiday conflict');
+  await page
+    .getByLabel('Cancel the listed registers and keep their audit history')
+    .filter({ visible: true })
+    .check();
   await page.getByRole('button', { name: 'Publish holiday' }).click();
-  await expect(page.getByText(/Synthetic holiday is published/)).toBeVisible();
+  await expect(
+    page.getByText(/Synthetic holiday is published/).filter({ visible: true }),
+  ).toBeVisible();
   await page.unroute('**/api/attendance/offline');
   await page.goto(offline);
-  await expect(page.getByText('A holiday prevents saving attendance')).toBeVisible();
+  await expect(
+    page.getByText('A holiday prevents saving attendance').filter({ visible: true }),
+  ).toBeVisible();
   await page.getByText('Review proposed marks').click();
-  await expect(page.getByText('Demo student · Leave → Present')).toBeVisible();
+  await expect(
+    page.getByText('Demo student · Leave → Present').filter({ visible: true }),
+  ).toBeVisible();
   const scope = await page.request.get('/api/attendance/offline');
   expect(scope.headers()['cache-control']).toContain('no-store');
   await page.screenshot({ path: 'test-results/screenshots/phase-8-conflict-desktop.png' });
@@ -413,33 +447,40 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.goto(
     '/calendar?view=month&month=' + day.slice(0, 7) + '&batch=' + batch + '&day=' + day,
   );
-  await expect(page.getByText('Synthetic holiday', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Synthetic holiday', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await page.screenshot({ path: 'test-results/screenshots/phase-4-calendar.png', fullPage: true });
 
   await test.step('Freeze, publish and correct an exam, then verify the individual report', async () => {
     await page.goto('/exams/new?batch=' + batch);
-    await page.getByLabel('Exam name').fill('Synthetic algebra test');
-    await page.getByLabel('Subject').fill('Mathematics');
-    await page.getByLabel('Exam date').fill('2026-03-20');
+    await page.getByLabel('Exam name').filter({ visible: true }).fill('Synthetic algebra test');
+    await page.getByLabel('Subject').filter({ visible: true }).fill('Mathematics');
+    await page.getByLabel('Exam date').filter({ visible: true }).fill('2026-03-20');
     await page.getByRole('button', { name: 'Continue to participant selection' }).click();
-    await expect(page.getByText('1 of 1 selected')).toBeVisible();
+    await expect(page.getByText('1 of 1 selected').filter({ visible: true })).toBeVisible();
     await page.screenshot({
       path: 'test-results/screenshots/phase-5-selection-desktop.png',
       fullPage: true,
     });
     await page.getByRole('button', { name: 'Freeze participant roster' }).click();
     await page.getByRole('link', { name: 'Enter result' }).click();
-    await page.getByLabel('Marks out of 50').fill('40.50');
+    await page.getByLabel('Marks out of 50').filter({ visible: true }).fill('40.50');
     await page.getByRole('button', { name: 'Save result' }).click();
     await page.getByRole('button', { name: 'Publish results' }).click();
-    await expect(page.getByText('Publication v1')).toBeVisible();
+    await expect(page.getByText('Publication v1').filter({ visible: true })).toBeVisible();
     await page.getByRole('link', { name: 'Correct result' }).click();
-    await page.getByLabel('Marks out of 50').fill('45');
-    await page.getByLabel('Correction reason').fill('Synthetic moderation');
+    await page.getByLabel('Marks out of 50').filter({ visible: true }).fill('45');
+    await page
+      .getByLabel('Correction reason')
+      .filter({ visible: true })
+      .fill('Synthetic moderation');
     await page.getByRole('button', { name: 'Publish correction' }).click();
-    await expect(page.getByText(/Publication v2/)).toBeVisible();
+    await expect(page.getByText(/Publication v2/).filter({ visible: true })).toBeVisible();
     await page.getByRole('link', { name: 'Version 1', exact: true }).click();
-    await expect(page.getByText(/Publication v1.*Superseded/)).toBeVisible();
+    await expect(
+      page.getByText(/Publication v1.*Superseded/).filter({ visible: true }),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Report v1' }).click();
     await expect(
       page.getByText('40.5 / 50 · 81.00%', { exact: true }).filter({ visible: true }),
@@ -467,20 +508,39 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     await page.setViewportSize({ width: 1440, height: 960 });
     const student = new URL(studentUrl).pathname.split('/').at(-1)!;
     await page.goto('/communications?student=' + student);
-    await page.getByLabel('Notice title').fill('Synthetic timetable update');
-    await page.getByLabel('Notice text').fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page
+      .getByLabel('Notice title')
+      .filter({ visible: true })
+      .fill('Synthetic timetable update');
+    await page
+      .getByLabel('Notice text')
+      .filter({ visible: true })
+      .fill('Maths is at 4 PM tomorrow. <script> stays text.');
     await page.getByRole('button', { name: 'Review recipients' }).click();
-    await expect(page.getByText('Consent unconfirmed for this number')).toBeVisible();
+    await expect(
+      page.getByText('Consent unconfirmed for this number').filter({ visible: true }),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Review consent' }).click();
-    await page.getByLabel(/Guardian decision for/).selectOption('allowed');
+    await page
+      .getByLabel(/Guardian decision for/)
+      .filter({ visible: true })
+      .selectOption('allowed');
     await page.getByRole('checkbox', { name: /verified the guardian/ }).check();
     await page.getByRole('button', { name: 'Record decision' }).click();
-    await expect(page.getByText('Guardian decision recorded.')).toBeVisible();
+    await expect(
+      page.getByText('Guardian decision recorded.').filter({ visible: true }),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Compose for this student' }).click();
-    await page.getByLabel('Notice title').fill('Synthetic timetable update');
-    await page.getByLabel('Notice text').fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page
+      .getByLabel('Notice title')
+      .filter({ visible: true })
+      .fill('Synthetic timetable update');
+    await page
+      .getByLabel('Notice text')
+      .filter({ visible: true })
+      .fill('Maths is at 4 PM tomorrow. <script> stays text.');
     await page.getByRole('button', { name: 'Review recipients' }).click();
-    await expect(page.getByText('1 eligible · 0 skipped')).toBeVisible();
+    await expect(page.getByText('1 eligible · 0 skipped').filter({ visible: true })).toBeVisible();
     await page.screenshot({
       path: 'test-results/screenshots/phase-6-recipient-review.png',
       fullPage: true,
@@ -509,7 +569,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
       .locator('..')
       .locator('..');
     await notice.getByRole('button', { name: 'Mark as read' }).click();
-    await expect(notice.getByText('Read', { exact: true })).toBeVisible();
+    await expect(notice.getByText('Read', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   await page.locator('summary[aria-label="Account menu"]').click();
