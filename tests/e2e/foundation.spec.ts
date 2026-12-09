@@ -644,6 +644,37 @@ test('expenses appear in finance and export the filtered report', async ({ page 
     path: 'test-results/screenshots/phase-7-finance-desktop.png',
     fullPage: true,
   });
+  const exportHref = await page.getByRole('link', { name: 'Download CSV' }).getAttribute('href');
+  expect(exportHref).toBeTruthy();
+  const downloadPath = exportHref!;
+  const tenantExport = await page.request.get(downloadPath);
+  expect(tenantExport.headers()['cache-control']).toMatch(/private.*no-store/);
+  expect(tenantExport.headers()['server-timing']).toMatch(/workspace_proxy;dur=\d+/);
+  expect(tenantExport.headers()['content-disposition']).toMatch(/^attachment;/);
+
+  const otherContext = await page
+    .context()
+    .browser()!
+    .newContext({ baseURL: new URL(page.url()).origin });
+  try {
+    const anonymous = await otherContext.request.get(downloadPath, { maxRedirects: 0 });
+    expect(anonymous.headers().location).toContain('/login');
+
+    const otherPage = await otherContext.newPage();
+    await openLink(otherPage, await createUser(true));
+    await expect(otherPage).toHaveURL(/\/account\/security$/);
+    const beforeMfa = await otherContext.request.get(downloadPath, { maxRedirects: 0 });
+    expect(beforeMfa.headers().location).toContain('/account/security');
+
+    await enroll(otherPage);
+    await expect(otherPage).toHaveURL(/\/dashboard$/);
+    const otherTenant = await otherContext.request.get(downloadPath);
+    expect(otherTenant.ok()).toBe(true);
+    expect(await otherTenant.text()).not.toContain('Synthetic stationery');
+  } finally {
+    await otherContext.close();
+  }
+
   const csvFile = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download CSV' }).click();
   const csv = await readFile(await (await csvFile).path(), 'utf8');
