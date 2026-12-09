@@ -376,7 +376,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     if (route.request().method() !== 'POST') return route.continue();
     originalDraft = route.request().postDataJSON();
     const result = await route.fetch();
-    expect(result.ok()).toBe(true);
+    expect(result.status(), await result.text()).toBe(200);
     await route.abort('failed');
   });
   await page.context().setOffline(false);

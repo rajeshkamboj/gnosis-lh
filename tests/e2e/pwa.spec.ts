@@ -18,6 +18,20 @@ test('the offline fallback installs its public shell and preserves the cache bou
   expect(icons.headers()['content-type']).toContain('image/png');
   const worker = await page.request.get('/sw.js');
   expect(worker.headers()['cache-control']).toContain('no-cache');
+  const origin = new URL(page.url()).origin;
+  const sameOrigin = await page.request.post('/api/attendance/offline', {
+    headers: { Origin: origin },
+    data: {},
+    maxRedirects: 0,
+  });
+  expect(sameOrigin.status()).toBe(307);
+  expect(sameOrigin.headers().location).toContain('/login');
+  const crossOrigin = await page.request.post('/api/attendance/offline', {
+    headers: { Origin: 'https://example.test' },
+    data: {},
+    maxRedirects: 0,
+  });
+  expect(crossOrigin.status()).toBe(403);
   await page.context().setOffline(true);
   await page.goto('/fees/receipts/example');
   await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();

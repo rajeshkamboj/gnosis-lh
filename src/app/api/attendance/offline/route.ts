@@ -36,7 +36,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin)
+  // Next can normalize its internal request URL to localhost behind the listener.
+  const host = request.headers.get('host');
+  const protocol =
+    request.headers.get('x-forwarded-proto') === 'https' ? 'https:' : new URL(request.url).protocol;
+  if (!host || request.headers.get('origin') !== protocol + '//' + host)
     return Response.json(
       { message: 'Use GnosisLH to submit attendance.' },
       { headers, status: 403 },
