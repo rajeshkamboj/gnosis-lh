@@ -152,6 +152,11 @@ test('invite-only workspace enforces MFA, adapts to mobile and signs out', async
       width,
     );
   }
+  const skipLink = page.getByRole('link', { name: 'Skip to content' });
+  await skipLink.focus();
+  await expect(skipLink).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#workspace-content')).toBeFocused();
   await capturePhase10(page, 'dashboard-sparse');
   const authCookies = (await page.context().cookies()).filter(({ name }) =>
     name.includes('auth-token'),
@@ -270,6 +275,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await expect(
     page.getByText('Posting unavailable', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
+  await capturePhase10(page, 'fees-posting-unavailable');
   await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Calculate tuition for a billing cycle' }),
@@ -597,6 +603,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     await expect(
       page.getByText('Consent unconfirmed for this number').filter({ visible: true }),
     ).toBeVisible();
+    await capturePhase10(page, 'communication-consent-review');
     await page.getByRole('link', { name: 'Review consent' }).click();
     await page
       .getByLabel(/Guardian decision for/)
