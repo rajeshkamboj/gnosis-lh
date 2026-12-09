@@ -85,6 +85,12 @@ export default async function Attendance({
         </Card>
       ) : (
         <>
+          <AttendanceEditor
+            key={[register.batch_id, day, register.revision, register.roster_key].join(':')}
+            register={register}
+            day={day}
+            requestKey={randomUUID()}
+          />
           <OfflineRegister
             snapshot={{
               batch_id: register.batch_id,
@@ -99,12 +105,6 @@ export default async function Attendance({
                 status,
               })),
             }}
-          />
-          <AttendanceEditor
-            key={[register.batch_id, day, register.revision, register.roster_key].join(':')}
-            register={register}
-            day={day}
-            requestKey={randomUUID()}
           />
         </>
       )}
