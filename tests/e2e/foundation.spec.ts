@@ -595,10 +595,12 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
       .getByLabel('Notice text')
       .filter({ visible: true })
       .fill('Maths is at 4 PM tomorrow. <script> stays text.');
-    await page.getByLabel('Find students by name').fill('Demo');
+    await page.getByRole('textbox', { name: 'Find students by name' }).fill('Demo');
     await page.getByRole('button', { name: 'Find students' }).click();
     await expect(page).toHaveURL(/[?&]q=Demo(?:&|$)/);
-    await expect(page.getByLabel('Notice title')).toHaveValue('Synthetic timetable update');
+    await expect(page.getByRole('textbox', { name: 'Notice title' })).toHaveValue(
+      'Synthetic timetable update',
+    );
     await page.getByRole('button', { name: 'Review recipients' }).click();
     await expect(
       page.getByText('Consent unconfirmed for this number').filter({ visible: true }),
