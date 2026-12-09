@@ -57,6 +57,8 @@ export type AttendanceResult = {
   error?: string;
   conflict?: boolean;
   saved?: boolean;
+  retry?: boolean;
+  unauthorized?: boolean;
   revision?: number;
   marked?: number;
   eligible?: number;
@@ -77,6 +79,7 @@ const expected = new Set([
   'Withdraw the holiday before reopening the register',
   'This class cannot be reopened',
   'The register changed. Review the latest version',
+  'This attendance request key was already used with different details',
 ]);
 
 export async function saveAttendance(
@@ -97,15 +100,21 @@ export async function saveAttendance(
     p,
   });
   if (error) {
+    const unauthorized = error.code === '42501';
+    const unavailableBatch = error.code === 'P0002';
     const conflict =
       error.code === '40001' || error.message === 'A holiday prevents saving attendance';
     return {
       conflict,
+      unauthorized,
+      retry: !expected.has(error.message) && !unavailableBatch && !unauthorized,
       error: expected.has(error.message)
         ? error.message
-        : error.code === '42501'
-          ? 'An active verified administrator session is required.'
-          : 'The change could not be confirmed. Retry this exact submission to recover its result.',
+        : unavailableBatch
+          ? 'This batch is no longer available.'
+          : unauthorized
+            ? 'An active verified administrator session is required.'
+            : 'The change could not be confirmed. Retry this exact submission to recover its result.',
     };
   }
   revalidatePath('/attendance');

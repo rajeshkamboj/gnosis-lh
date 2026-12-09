@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { saveAttendance } from '@/lib/attendance/actions';
 import { bulkPresent, coverage, marks, type Mark, type Register } from '@/lib/attendance/model';
+import { useOnline } from '@/components/offline/connection';
 import { MarkBadge, markColors } from './shared';
 
 export function AttendanceEditor({
@@ -19,6 +20,7 @@ export function AttendanceEditor({
   requestKey: string;
 }) {
   const router = useRouter();
+  const online = useOnline();
   const [state, run, pending] = useActionState(saveAttendance.bind(null, 'save'), {});
   const [local, setLocal] = useState<Record<string, Mark | null>>(() =>
     Object.fromEntries(register.roster.map((row) => [row.student_id, row.status])),
@@ -39,7 +41,13 @@ export function AttendanceEditor({
   const overwriteCount = rows.filter((row) => row.status && row.status !== 'present').length;
 
   return (
-    <form action={run} className="space-y-4">
+    <form
+      action={run}
+      onSubmit={(event) => {
+        if (!navigator.onLine) event.preventDefault();
+      }}
+      className="space-y-4"
+    >
       {Object.entries({
         key: requestKey,
         batch_id: register.batch_id,
@@ -56,13 +64,13 @@ export function AttendanceEditor({
             <h2 className="font-bold">{register.batch_name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {day}
-              {register.starts ? ' · ' + register.starts.slice(0, 5) : ''}
-              {' · ' + counts.marked + ' / ' + counts.eligible + ' marked'}
+              {register.starts ? ' � ' + register.starts.slice(0, 5) : ''}
+              {' � ' + counts.marked + ' / ' + counts.eligible + ' marked'}
             </p>
           </div>
           {register.revision > 0 && (
             <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-primary">
-              Saved · revision {register.revision}
+              Saved � revision {register.revision}
             </span>
           )}
         </div>
@@ -104,7 +112,7 @@ export function AttendanceEditor({
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          P Present · A Absent · L Leave · Clear removes a mark.
+          P Present � A Absent � L Leave � Clear removes a mark.
         </p>
       </Card>
       {rows.length === 0 ? (
@@ -204,8 +212,13 @@ export function AttendanceEditor({
           <p aria-live="polite" className="text-sm text-muted-foreground">
             {changed.length ? changed.length + ' unsaved change(s)' : 'No changes to save'}
           </p>
-          <Button type="submit" disabled={!changed.length || pending || state.conflict}>
-            {pending ? 'Saving…' : 'Save register'}
+          {!online && (
+            <p className="text-sm">
+              Use Offline attendance to queue marks for a downloaded register.
+            </p>
+          )}
+          <Button type="submit" disabled={!online || !changed.length || pending || state.conflict}>
+            {pending ? 'Saving.' : 'Save register'}
           </Button>
         </div>
       </div>

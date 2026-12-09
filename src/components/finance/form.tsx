@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { selectClass } from '@/components/registry/styles';
-import { saveFinance } from '@/lib/finance/actions';
+import { saveFinance, type FinanceResult } from '@/lib/finance/actions';
+import { useOnline, useOnlineSubmission } from '@/components/offline/connection';
 import type { FinanceOperation } from '@/lib/finance/validation';
 import { money } from '@/lib/finance/money';
 
@@ -34,7 +35,11 @@ export function FinanceForm({
   submit: string;
   allocation?: { id: string; number: string; due: number; date: string }[];
 }) {
-  const [state, run, pending] = useActionState(saveFinance.bind(null, operation), {});
+  const [state, run, pending] = useOnlineSubmission<FinanceResult>(
+    saveFinance.bind(null, operation),
+    {},
+  );
+  const online = useOnline();
   const [values, setValues] = useState<Record<string, string>>({});
   const id = useId();
   const amount = money.safeParse(values.amount_paise ?? '');
@@ -53,7 +58,7 @@ export function FinanceForm({
   if (state.saved)
     return (
       <div role="status" className="space-y-3 rounded-lg bg-muted p-4 text-sm">
-        <p>Confirmed{state.number ? ' · ' + state.number : ''}</p>
+        <p>Confirmed{state.number ? ' � ' + state.number : ''}</p>
         {state.receipt && (
           <Button asChild>
             <Link href={'/fees/receipts/' + state.receipt}>Open receipt</Link>
@@ -69,7 +74,7 @@ export function FinanceForm({
       {Object.entries(hidden).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2" disabled={pending || state.retry}>
         {fields.map((field) => {
           const uid = id + '-' + field.name;
           const error = state.fields?.[field.name];
@@ -127,16 +132,16 @@ export function FinanceForm({
             </div>
           );
         })}
-      </div>
+      </fieldset>
       {allocation && amount.success && (
         <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
           <p className="font-semibold">Allocation preview</p>
           {preview.map((item) => (
             <p key={item.id}>
-              {item.number} · {format(item.applied)}
+              {item.number} � {format(item.applied)}
             </p>
           ))}
-          <p>Unapplied advance · {format(remaining)}</p>
+          <p>Unapplied advance � {format(remaining)}</p>
           <p className="text-xs text-muted-foreground">
             The current balances are verified when the payment posts.
           </p>
@@ -147,8 +152,13 @@ export function FinanceForm({
           {state.error}
         </p>
       )}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Confirming…' : submit}
+      {!online && (
+        <p role="status" className="text-sm">
+          Reconnect to post. Form entries stay in memory in this tab.
+        </p>
+      )}
+      <Button type="submit" disabled={!online || pending}>
+        {pending ? 'Confirming.' : state.retry ? 'Retry same transaction' : submit}
       </Button>
     </form>
   );

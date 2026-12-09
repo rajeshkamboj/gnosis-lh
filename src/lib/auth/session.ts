@@ -47,6 +47,7 @@ export const requireWorkspace = cache(async () => {
   if (!member) redirect('/unauthorized');
 
   return {
+    userId: current.user.id,
     institute: member.institutes,
     name: member.profiles?.display_name || 'Administrator',
     client: current.client,

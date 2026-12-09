@@ -7,7 +7,7 @@ import { dateSchema } from '@/lib/registry/validation';
 import { money } from '@/lib/finance/money';
 import { methodSchema } from './model';
 
-export type ExpenseState = { error?: string; saved?: boolean };
+export type ExpenseState = { error?: string; saved?: boolean; retry?: boolean };
 export type ExpenseOp = 'record' | 'pay' | 'reverse';
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
 const empty = z.literal('').transform(() => null);
@@ -61,7 +61,10 @@ export async function changeExpense(
   });
   if (error)
     return {
-      error: safeErrors.has(error.message) ? error.message : 'The expense could not be saved.',
+      retry: !safeErrors.has(error.message),
+      error: safeErrors.has(error.message)
+        ? error.message
+        : 'The result is unconfirmed. Retry the same expense request.',
     };
   revalidatePath('/reports/expenses');
   revalidatePath('/reports/finance');

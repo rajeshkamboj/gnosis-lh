@@ -239,6 +239,45 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     fullPage: true,
   });
 
+  const student = new URL(studentUrl).pathname.split('/').at(-1)!;
+  const fixture = fixtures();
+  const selected = await fixture.from('students').select('institute_id').eq('id', student).single();
+  if (selected.error) throw selected.error;
+  const policy = await fixture.from('billing_policies').insert({
+    institute_id: selected.data.institute_id,
+    effective_on: '2026-01-01',
+    approved_at: new Date().toISOString(),
+    approval_reference: 'SYNTHETIC-ONLY',
+    cycle_mode: 'calendar',
+    auto_apply_credit: false,
+  });
+  if (policy.error) throw policy.error;
+  await page.goto('/fees?view=collect&student=' + student);
+  const amount = page.getByLabel(/^Amount/);
+  const confirmPayment = page.getByRole('button', { name: 'Confirm payment' });
+  await amount.fill('125.25');
+  await page.context().setOffline(true);
+  await expect(confirmPayment).toBeDisabled();
+  await expect(amount).toHaveValue('125.25');
+  await page.context().setOffline(false);
+  await page.route(/\/fees\?view=collect/, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const recorded = await route.fetch();
+    expect(recorded.ok()).toBe(true);
+    await route.abort('failed');
+  });
+  await confirmPayment.click();
+  const retryPayment = page.getByRole('button', { name: 'Retry same transaction' });
+  await expect(retryPayment).toBeVisible();
+  await expect(amount).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Open receipt' })).toHaveCount(0);
+  await page.unroute(/\/fees\?view=collect/);
+  await retryPayment.click();
+  await expect(page.getByRole('link', { name: 'Open receipt' })).toBeVisible();
+  const payment = await fixture.from('payments').select('amount_paise').eq('student_id', student);
+  expect(payment.error).toBeNull();
+  expect(payment.data).toEqual([{ amount_paise: 12525 }]);
+
   const nowInInstitute = new Date(Date.now() + (5 * 60 + 30) * 60_000);
   const day = nowInInstitute.toISOString().slice(0, 10);
   const weekday = ((nowInInstitute.getUTCDay() + 6) % 7) + 1;
@@ -280,6 +319,73 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.screenshot({ path: 'test-results/screenshots/phase-4-register-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 960 });
 
+  await page.getByLabel('This is a private device', { exact: false }).check();
+  await page.getByRole('button', { name: 'Download this register' }).click();
+  await expect(page.getByText('Register downloaded.')).toBeVisible();
+  const offline = '/offline/v1/attendance.html';
+  await page.context().setOffline(true);
+  await page.goto('/students?private=never-cache');
+  await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open offline attendance' }).click();
+  await page.getByLabel('Demo student').selectOption('leave');
+  await page.getByLabel('Reason for editing').fill('Synthetic offline change');
+  await page.getByRole('button', { name: 'Queue attendance' }).click();
+  await expect(page.getByText('1 pending draft(s).')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('1 pending draft(s).')).toBeVisible();
+  const cachedPaths = await page.evaluate(async () =>
+    (await (await caches.open('gnosis-shell-1')).keys()).map(
+      (request) => new URL(request.url).pathname,
+    ),
+  );
+  expect(cachedPaths).toContain(offline);
+  expect(
+    cachedPaths.every((path) => /^\/(offline\/v1\/|icons\/|icon\.svg$|_next\/static\/)/.test(path)),
+  ).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: 'test-results/screenshots/phase-8-offline-mobile.png' });
+  await page.setViewportSize({ width: 1440, height: 960 });
+
+  let originalDraft: unknown;
+  await page.route('**/api/attendance/offline', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    originalDraft = route.request().postDataJSON();
+    const result = await route.fetch();
+    expect(result.ok()).toBe(true);
+    await route.abort('failed');
+  });
+  await page.context().setOffline(false);
+  await expect(page.getByText('Sync could not be confirmed', { exact: false })).toBeVisible();
+  await page.unroute('**/api/attendance/offline');
+  await page.route('**/api/attendance/offline', async (route) => {
+    if (route.request().method() === 'POST')
+      expect(route.request().postDataJSON()).toEqual(originalDraft);
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  await expect(page.getByText('1 pending draft(s).')).toHaveCount(0);
+  await page.unroute('**/api/attendance/offline');
+  await page.goto(registerUrl);
+  await expect(page.getByText('Saved · revision 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Download this register' }).click();
+  await expect(page.getByText('Register downloaded.')).toBeVisible();
+
+  const offlineTab = await page.context().newPage();
+  await offlineTab.goto(offline);
+  await expect(offlineTab.getByLabel('Demo student')).toBeVisible();
+  await page.context().setOffline(true);
+  await offlineTab.getByLabel('Demo student').selectOption('present');
+  await offlineTab.getByLabel('Reason for editing').fill('Synthetic holiday conflict draft');
+  await offlineTab.getByRole('button', { name: 'Queue attendance' }).click();
+  await expect(offlineTab.getByText('1 pending draft(s).')).toBeVisible();
+  await offlineTab.close();
+  // Pause all POSTs until the holiday is published to reproduce a stale draft.
+  await page.route('**/api/attendance/offline', async (route) => {
+    if (route.request().method() === 'POST') await route.abort();
+    else await route.continue();
+  });
+  await page.context().setOffline(false);
   await page.goto('/calendar/holidays?batch=' + batch + '&day=' + day);
   await expect(page.getByText('Registers that will be cancelled')).toBeVisible();
   await page.getByLabel('Holiday name').fill('Synthetic holiday');
@@ -287,6 +393,14 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByLabel('Cancel the listed registers and keep their audit history').check();
   await page.getByRole('button', { name: 'Publish holiday' }).click();
   await expect(page.getByText(/Synthetic holiday is published/)).toBeVisible();
+  await page.unroute('**/api/attendance/offline');
+  await page.goto(offline);
+  await expect(page.getByText('A holiday prevents saving attendance')).toBeVisible();
+  await page.getByText('Review proposed marks').click();
+  await expect(page.getByText('Demo student · Leave → Present')).toBeVisible();
+  const scope = await page.request.get('/api/attendance/offline');
+  expect(scope.headers()['cache-control']).toContain('no-store');
+  await page.screenshot({ path: 'test-results/screenshots/phase-8-conflict-desktop.png' });
   await page.goto(registerUrl);
   await expect(page.getByRole('heading', { name: 'Holiday · Synthetic holiday' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save register' })).toHaveCount(0);
@@ -391,6 +505,18 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     await notice.getByRole('button', { name: 'Mark as read' }).click();
     await expect(notice.getByText('Read', { exact: true })).toBeVisible();
   });
+
+  await page.locator('summary[aria-label="Account menu"]').click();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.context().setOffline(true);
+  await page.goto(offline);
+  await expect(page.getByText('Download a register', { exact: false })).toBeVisible();
+  await expect(page.getByText('Demo student', { exact: false })).toHaveCount(0);
 });
 
 test('XLSX import previews synthetic identities and skips an existing code on a repeat', async ({

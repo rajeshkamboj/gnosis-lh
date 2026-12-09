@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Bell, ChevronDown, LogOut } from 'lucide-react';
-import { signOut } from '@/lib/auth/actions';
+import { Bell, ChevronDown } from 'lucide-react';
+import { DeviceSignOut } from './offline/device';
 import { Brand } from './brand';
 import { MobileNav, SidebarNav } from './shell-nav';
 import { ThemeControl } from './theme';
@@ -69,15 +69,13 @@ export function WorkspaceShell({
               </summary>
               <div className="absolute right-0 z-20 mt-2 w-44 rounded-lg border border-border bg-card p-2 shadow-md">
                 <p className="px-2 py-1 text-sm text-muted-foreground">Administrator</p>
-                <form action={signOut}>
-                  <button
-                    type="submit"
-                    className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-semibold hover:bg-muted"
-                  >
-                    <LogOut size={16} aria-hidden />
-                    Sign out
-                  </button>
-                </form>
+                <a
+                  href="/offline/v1/attendance.html#install"
+                  className="flex min-h-11 items-center rounded-md px-2 text-sm font-semibold hover:bg-muted"
+                >
+                  Install and offline
+                </a>
+                <DeviceSignOut />
               </div>
             </details>
           </div>

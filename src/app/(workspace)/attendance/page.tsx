@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { PageHeading } from '@/components/page-heading';
 import { Card } from '@/components/ui/card';
+import { OfflineRegister } from '@/components/offline/device';
 import { AttendanceEditor } from '@/components/attendance/editor';
 import { AttendanceOperation } from '@/components/attendance/operations';
 import { AttendanceNav, AttendanceUnavailable, ScopeFilter } from '@/components/attendance/shared';
@@ -52,7 +53,7 @@ export default async function Attendance({
         <Card>Choose a batch and class date to open its register.</Card>
       ) : register.holiday ? (
         <Card className="bg-slate-100 dark:bg-slate-900">
-          <h2 className="font-bold">Holiday · {register.holiday}</h2>
+          <h2 className="font-bold">Holiday � {register.holiday}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             This class is excluded from attendance. Any cancelled marks are kept in the audit
             history.
@@ -83,12 +84,29 @@ export default async function Attendance({
           />
         </Card>
       ) : (
-        <AttendanceEditor
-          key={[register.batch_id, day, register.revision, register.roster_key].join(':')}
-          register={register}
-          day={day}
-          requestKey={randomUUID()}
-        />
+        <>
+          <OfflineRegister
+            snapshot={{
+              batch_id: register.batch_id,
+              batch_name: register.batch_name,
+              day,
+              revision: register.revision,
+              roster_key: register.roster_key,
+              roster: register.roster.map(({ student_id, enrolment_id, name, status }) => ({
+                student_id,
+                enrolment_id,
+                name,
+                status,
+              })),
+            }}
+          />
+          <AttendanceEditor
+            key={[register.batch_id, day, register.revision, register.roster_key].join(':')}
+            register={register}
+            day={day}
+            requestKey={randomUUID()}
+          />
+        </>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ export type FinanceResult = {
   saved?: boolean;
   receipt?: string;
   number?: string;
+  retry?: boolean;
 };
 
 const expected = new Set([
@@ -64,6 +65,7 @@ export async function saveFinance(
     if (error.code === '23514' || error.code === '23502')
       return { error: 'Check the amount, tender and bank reference.' };
     return {
+      retry: true,
       error:
         'The transaction could not be confirmed. Retry this exact submission to recover its result.',
     };
