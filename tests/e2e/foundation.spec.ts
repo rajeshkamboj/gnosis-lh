@@ -253,7 +253,8 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   });
   if (policy.error) throw policy.error;
   await page.goto('/fees?view=collect&student=' + student);
-  const amount = page.getByLabel(/^Amount/);
+  const amount = page.getByRole('textbox', { name: /^Amount/ }).filter({ visible: true });
+  await expect(amount).toHaveCount(1);
   const confirmPayment = page.getByRole('button', { name: 'Confirm payment' });
   await amount.fill('125.25');
   await page.context().setOffline(true);
@@ -515,7 +516,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await expect(page).toHaveURL(/\/login$/);
   await page.context().setOffline(true);
   await page.goto(offline);
-  await expect(page.getByText('Download a register', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Download a register from workspace attendance', { exact: false }),
+  ).toBeVisible();
   await expect(page.getByText('Demo student', { exact: false })).toHaveCount(0);
 });
 

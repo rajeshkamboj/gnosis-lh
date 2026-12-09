@@ -22,7 +22,9 @@ test('the offline fallback installs its public shell and preserves the cache bou
   await page.goto('/fees/receipts/example');
   await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
   await page.getByRole('link', { name: 'Open offline attendance' }).click();
-  await expect(page.getByText('Download a register', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Download a register from workspace attendance', { exact: false }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Queue attendance' })).toHaveCount(0);
   await page.getByText('Install GnosisLH', { exact: true }).click();
   await expect(page.getByText('iPhone or iPad.', { exact: false })).toBeVisible();

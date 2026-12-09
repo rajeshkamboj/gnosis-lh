@@ -202,7 +202,12 @@ async function resume() {
       const { scope } = await response.json();
       await verifyScope(scope);
       const result = await sync(scope);
-      notice = result === 'retry' ? 'Sync could not be confirmed. Your draft is still queued.' : '';
+      notice =
+        result === 'retry'
+          ? 'Sync could not be confirmed. Your draft is still queued.'
+          : result === 'auth'
+            ? 'Sign in to the original workspace to sync.'
+            : '';
     } else if (response.type === 'opaqueredirect' || [401, 403].includes(response.status)) {
       await verifyScope(null);
       notice = 'Sign in again to sync.';
