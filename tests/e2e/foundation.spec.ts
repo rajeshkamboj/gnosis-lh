@@ -1,7 +1,7 @@
 import { test, expect, type Page } from 'playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 
 function fixtures() {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL !== 'http://127.0.0.1:54321') {
@@ -422,4 +422,47 @@ test('XLSX import previews synthetic identities and skips an existing code on a 
   await expect(
     page.getByText('There are no selected changes to save.', { exact: true }),
   ).toBeVisible();
+});
+
+test('expenses appear in finance and export the filtered report', async ({ page }) => {
+  await openLink(page, await createUser(true));
+  await enroll(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await page.goto('/reports/expenses');
+  const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  await page.getByLabel('Category', { exact: true }).fill('Supplies');
+  await page.getByLabel('Description', { exact: true }).fill('=Synthetic stationery');
+  await page.getByLabel('Amount in INR').fill('525.50');
+  await page.getByLabel('Incurred date').fill(day);
+  await page.getByLabel('Payment date (optional)').fill(day);
+  await page.getByLabel('Payment method').selectOption('bank');
+  await page.getByRole('button', { name: 'Record expense', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '=Synthetic stationery' })).toBeVisible();
+  await page.goto('/reports/finance?basis=expense_cash&method=bank&category=Supplies');
+  await expect(page.getByRole('heading', { name: 'Paid expenses', exact: true })).toBeVisible();
+  await mkdir('test-results/screenshots', { recursive: true });
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-7-finance-desktop.png',
+    fullPage: true,
+  });
+  const csvFile = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download CSV' }).click();
+  const csv = await readFile(await (await csvFile).path(), 'utf8');
+  expect(csv).toContain("'=Synthetic stationery");
+  expect(csv).toContain('525.5');
+  const excelFile = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download Excel' }).click();
+  expect((await excelFile).suggestedFilename()).toMatch(/\.xlsx$/);
+  await page.getByRole('link', { name: 'Print or save PDF' }).click();
+  await expect(page.locator('.financial-print table')).toContainText('525.50');
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/reports/finance?basis=reconciliation');
+  await expect(page.getByRole('heading', { name: 'Reconciliation', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({
+    path: 'test-results/screenshots/phase-7-reconciliation-mobile.png',
+    fullPage: true,
+  });
 });

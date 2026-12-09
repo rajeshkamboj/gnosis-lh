@@ -31,11 +31,16 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     <div className="space-y-4">
       <PageHeading
         title="Reports"
-        subtitle="Open student academic progress or attendance reports."
+        subtitle="Open financial, academic progress or attendance reports."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/attendance/reports">Attendance reports</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/reports/finance">Financial reports</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/attendance/reports">Attendance reports</Link>
+            </Button>
+          </div>
         }
       />
       <Card>
