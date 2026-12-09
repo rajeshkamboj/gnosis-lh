@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { supabaseConfig } from '@/lib/supabase/env';
 
 export async function proxy(request: NextRequest) {
+  const started = performance.now();
   const config = supabaseConfig();
   let response = NextResponse.next({ request });
   if (config) {
@@ -22,6 +23,10 @@ export async function proxy(request: NextRequest) {
     await client.auth.getClaims();
   }
   response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.append(
+    'Server-Timing',
+    'workspace_proxy;dur=' + (performance.now() - started).toFixed(1),
+  );
   return response;
 }
 
