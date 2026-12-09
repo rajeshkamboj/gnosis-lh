@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { WorkflowProgress } from '@/components/ui/workflow-progress';
 import { PageHeading } from '@/components/page-heading';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,12 +19,16 @@ export default async function NewExam({ searchParams }: { searchParams: Promise<
     <div className="max-w-4xl space-y-4">
       <PageHeading
         title="Create exam"
-        subtitle="Step 1 of 3 · Exam details"
+        subtitle="Start with the batch, date and marking rules."
         actions={
           <Button variant="outline" asChild>
             <Link href="/exams">Back to exams</Link>
           </Button>
         }
+      />
+      <WorkflowProgress
+        steps={['Exam details', 'Participants', 'Enter marks', 'Publish']}
+        current={0}
       />
       <Card>
         {missing ? (

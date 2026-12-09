@@ -1,7 +1,7 @@
 import { test, expect, type Page } from 'playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 function fixtures() {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL !== 'http://127.0.0.1:54321') {
@@ -247,7 +247,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-02-13');
   await expect(
-    page.getByText('No students are eligible for this batch on that date.'),
+    page
+      .getByText('No students are eligible for this batch on that date.')
+      .filter({ visible: true }),
   ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-03-20');
   await expect(page.getByRole('table').getByRole('link', { name: 'Demo student' })).toBeVisible();
@@ -266,7 +268,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.goto(studentUrl);
   await page.getByRole('link', { name: 'Fee ledger', exact: true }).click();
   await expect(
-    page.getByText('Finance preview', { exact: true }).filter({ visible: true }),
+    page.getByText('Posting unavailable', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
   await expect(
@@ -350,12 +352,30 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   const registerUrl = '/attendance?batch=' + batch + '&day=' + day;
   const otherTab = await page.context().newPage();
   await Promise.all([page.goto('/dashboard'), otherTab.goto(registerUrl)]);
-  await expect(page.getByText('Grade 6', { exact: true })).toBeVisible();
+  await expect(page.getByText('Grade 6', { exact: true }).filter({ visible: true })).toBeVisible();
+  await mkdir('test-results/phase-10', { recursive: true });
+  const timing = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined;
+    return (
+      navigation && {
+        responseStartMs: Math.round(navigation.responseStart),
+        domContentLoadedMs: Math.round(navigation.domContentLoadedEventEnd),
+      }
+    );
+  });
+  await writeFile('test-results/phase-10/dashboard-timing.json', JSON.stringify(timing, null, 2));
   await capturePhase10(page, 'dashboard-populated');
   await page.getByRole('link', { name: 'Open register for Demo maths' }).click();
   await capturePhase10(page, 'attendance');
   await expect(page).toHaveURL(new RegExp('/attendance\\?batch=' + batch + '&day=' + day + '$'));
-  await page.getByRole('button', { name: 'Absent for Demo student' }).click();
+  const absentMark = page.getByRole('button', { name: 'Absent for Demo student' });
+  await absentMark.click();
+  await expect(absentMark).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('link', { name: 'Open register for Demo maths' }).click();
+  await expect(absentMark).toHaveAttribute('aria-pressed', 'true');
   await otherTab.getByRole('button', { name: 'Present for Demo student' }).click();
   await Promise.all([
     page.getByRole('button', { name: 'Save register' }).click(),
@@ -569,6 +589,10 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
       .getByLabel('Notice text')
       .filter({ visible: true })
       .fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page.getByLabel('Find students by name').fill('Demo');
+    await page.getByRole('button', { name: 'Find students' }).click();
+    await expect(page).toHaveURL(/[?&]q=Demo(?:&|$)/);
+    await expect(page.getByLabel('Notice title')).toHaveValue('Synthetic timetable update');
     await page.getByRole('button', { name: 'Review recipients' }).click();
     await expect(
       page.getByText('Consent unconfirmed for this number').filter({ visible: true }),

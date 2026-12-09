@@ -85,7 +85,18 @@ export default async function Exams({ searchParams }: { searchParams: Promise<Se
           </Card>
           <RegistryTable
             headers={['Exam', 'Batch', 'Date', 'Mode', 'Status']}
-            empty="No exams match these filters."
+            empty={batch || state ? 'No exams match these filters.' : 'No examinations yet.'}
+            emptyAction={
+              batch || state ? (
+                <Link href="/exams" className="font-semibold text-primary">
+                  Clear filters
+                </Link>
+              ) : (
+                <Link href="/exams/new" className="font-semibold text-primary">
+                  Schedule your first exam
+                </Link>
+              )
+            }
             rows={(data ?? []).map((e) => ({
               id: e.id,
               cells: [

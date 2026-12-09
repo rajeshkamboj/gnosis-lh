@@ -42,7 +42,13 @@ export function RegistryForm({
   );
   const [values, setValues] = useState<Record<string, string>>({});
   const formId = useId();
-  const groups = Map.groupBy(fields, (field) => field.group ?? '');
+  const groups = new Map<string, Field[]>();
+  for (const field of fields) {
+    const group = field.group ?? '';
+    const list = groups.get(group) ?? [];
+    list.push(field);
+    groups.set(group, list);
+  }
   return (
     <form action={dispatch} className="space-y-4">
       {Object.entries(hidden ?? {}).map(([name, value]) => (

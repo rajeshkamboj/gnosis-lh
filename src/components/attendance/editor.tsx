@@ -10,6 +10,7 @@ import { bulkPresent, coverage, marks, type Mark, type Register } from '@/lib/at
 import { useOnline } from '@/components/offline/connection';
 import { StatusPill } from '@/components/ui/workspace-states';
 import { workspaceDate } from '@/lib/workspace-date';
+import { useAttendanceDrafts } from './drafts';
 import { MarkBadge, markColors } from './shared';
 
 export function AttendanceEditor({
@@ -25,11 +26,18 @@ export function AttendanceEditor({
   const form = useRef<HTMLFormElement>(null);
   const online = useOnline();
   const [state, run, pending] = useActionState(saveAttendance.bind(null, 'save'), {});
-  const [local, setLocal] = useState<Record<string, Mark | null>>(() =>
-    Object.fromEntries(register.roster.map((row) => [row.student_id, row.status])),
+  const drafts = useAttendanceDrafts();
+  const draftKey = [register.batch_id, day, register.revision, register.roster_key].join(':');
+  const [initialDraft] = useState(() => drafts?.get(draftKey));
+  const [local, setLocal] = useState<Record<string, Mark | null>>(
+    () =>
+      initialDraft?.marks ??
+      Object.fromEntries(register.roster.map((row) => [row.student_id, row.status])),
   );
   const [review, setReview] = useState(false);
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(initialDraft?.reason ?? '');
+  // A retry after returning to this register must reuse the same mutation key.
+  const originalRequestKey = initialDraft?.requestKey ?? requestKey;
   const rows = register.roster.map((row) => ({
     ...row,
     status: local[row.student_id] ?? null,
@@ -43,6 +51,13 @@ export function AttendanceEditor({
   );
   const overwriteCount = rows.filter((row) => row.status && row.status !== 'present').length;
   const hasUnsavedMarks = changed.length > 0 && !state.saved;
+  useEffect(() => {
+    if (hasUnsavedMarks) {
+      drafts?.set(draftKey, { marks: local, reason, requestKey: originalRequestKey });
+    } else {
+      drafts?.delete(draftKey);
+    }
+  }, [draftKey, drafts, hasUnsavedMarks, local, originalRequestKey, reason]);
   useEffect(() => {
     if (!hasUnsavedMarks) return;
 
@@ -60,14 +75,20 @@ export function AttendanceEditor({
         (target.pathname === location.pathname && target.search === location.search)
       )
         return;
-      if (!window.confirm('Leave this register and discard unsaved marks?')) {
+      if (window.confirm('Leave this register and discard unsaved marks?')) {
+        drafts?.delete(draftKey);
+        window.removeEventListener('beforeunload', warnBeforeUnload);
+      } else {
         event.preventDefault();
         event.stopPropagation();
       }
     }
     function confirmScopeChange(event: SubmitEvent) {
       if (event.target === form.current) return;
-      if (!window.confirm('Leave this register and discard unsaved marks?')) {
+      if (window.confirm('Leave this register and discard unsaved marks?')) {
+        drafts?.delete(draftKey);
+        window.removeEventListener('beforeunload', warnBeforeUnload);
+      } else {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -80,7 +101,7 @@ export function AttendanceEditor({
       document.removeEventListener('click', confirmNavigation, true);
       document.removeEventListener('submit', confirmScopeChange, true);
     };
-  }, [hasUnsavedMarks]);
+  }, [draftKey, drafts, hasUnsavedMarks]);
 
   return (
     <form
@@ -92,7 +113,7 @@ export function AttendanceEditor({
       className="space-y-4"
     >
       {Object.entries({
-        key: requestKey,
+        key: originalRequestKey,
         batch_id: register.batch_id,
         day,
         revision: String(register.revision),
@@ -250,8 +271,10 @@ export function AttendanceEditor({
             type="button"
             variant="outline"
             onClick={() => {
-              if (window.confirm('Reload the saved register and discard unsaved marks?'))
+              if (window.confirm('Reload the saved register and discard unsaved marks?')) {
+                drafts?.delete(draftKey);
                 router.refresh();
+              }
             }}
           >
             Reload current register

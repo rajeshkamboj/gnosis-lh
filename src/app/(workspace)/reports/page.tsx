@@ -54,7 +54,18 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       </Card>
       <RegistryTable
         headers={['Student', 'Code', 'Grade', 'Report']}
-        empty="No students match this search."
+        empty={search ? 'No students match this search.' : 'No student progress reports yet.'}
+        emptyAction={
+          search ? (
+            <Link href="/reports" className="font-semibold text-primary">
+              Clear search
+            </Link>
+          ) : (
+            <Link href="/students/new" className="font-semibold text-primary">
+              Add a student
+            </Link>
+          )
+        }
         rows={(data ?? []).map((s) => ({
           id: s.id,
           cells: [

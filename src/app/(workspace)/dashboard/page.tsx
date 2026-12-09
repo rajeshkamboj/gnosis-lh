@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+
 import { Suspense } from 'react';
 import { BookOpen, CalendarDays } from 'lucide-react';
 import {

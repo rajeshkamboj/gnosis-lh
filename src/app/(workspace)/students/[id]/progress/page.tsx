@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { workspaceDate } from '@/lib/workspace-date';
 import { PageHeading } from '@/components/page-heading';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -159,6 +160,31 @@ export default async function StudentProgress({
             </label>
             <Button variant="outline">Update report</Button>
           </form>
+          <nav aria-label="Report date presets" className="mt-3 flex flex-wrap gap-2">
+            {(
+              [
+                ['This month', today.slice(0, 7)],
+                ['Last 3 months', monthShift(today.slice(0, 7), -2)],
+              ] as const
+            ).map(([label, month]) => (
+              <Button
+                key={label}
+                asChild
+                variant={from === month + '-01' && to === today ? 'default' : 'outline'}
+              >
+                <Link
+                  href={
+                    '/students/' +
+                    person.id +
+                    '/progress?' +
+                    new URLSearchParams({ from: month + '-01', to: today })
+                  }
+                >
+                  {label}
+                </Link>
+              </Button>
+            ))}
+          </nav>
         </Card>
       )}
       {!valid && !pinned ? (
@@ -174,11 +200,11 @@ export default async function StudentProgress({
               <p className="font-semibold text-primary">GnosisLH · {institute.name}</p>
               <h1 className="text-2xl font-bold">{person.name}</h1>
               <p className="text-sm text-muted-foreground">
-                {period}
+                {pinned ? period : workspaceDate(from) + ' to ' + workspaceDate(to)}
                 {pinned && ' · Publication v' + pinnedVersion}
               </p>
             </div>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
               {[
                 ['Average score', averageText],
                 [
@@ -188,9 +214,22 @@ export default async function StudentProgress({
                     : latest.result.percentage.toFixed(2) + '%',
                 ],
                 ['Evaluated tests', count],
-                ...(!pinned ? [['Attendance rate', rate]] : []),
+                ...(!pinned
+                  ? [
+                      ['Present among marked classes', rate],
+                      [
+                        'Attendance coverage',
+                        attendanceReady
+                          ? counts.marked + ' of ' + counts.eligible + ' marked'
+                          : 'Unavailable',
+                      ],
+                    ]
+                  : []),
               ].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-muted p-3">
+                <div
+                  key={label}
+                  className="rounded-xl border border-border bg-inset p-3 print:bg-white"
+                >
                   <dt className="text-sm text-muted-foreground">{label}</dt>
                   <dd className="text-xl font-bold">{value}</dd>
                 </div>
@@ -201,10 +240,7 @@ export default async function StudentProgress({
               {pinned
                 ? 'This assessment report uses the selected publication revision.'
                 : attendanceReady
-                  ? counts.marked +
-                    ' of ' +
-                    counts.eligible +
-                    ' eligible classes marked. Leave is included in marked attendance.'
+                  ? 'Leave is included in marked attendance.'
                   : 'Attendance data is unavailable for this period.'}
             </p>
           </Card>
