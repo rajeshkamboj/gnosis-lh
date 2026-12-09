@@ -29,7 +29,8 @@ created=true
 dump_started=$(date +%s%3N)
 docker exec "$container" pg_dump --username postgres --dbname postgres --format custom > "$work/database.dump"
 dump_finished=$(date +%s%3N)
-docker exec -i "$container" pg_restore --username postgres --dbname "$target" --exit-on-error < "$work/database.dump"
+# Match the managed Supabase object owners in this isolated cluster.
+docker exec -i "$container" pg_restore --username supabase_admin --dbname "$target" --exit-on-error < "$work/database.dump"
 restore_finished=$(date +%s%3N)
 audit "$target" > "$work/after.json"
 cmp "$work/before.json" "$work/after.json"
