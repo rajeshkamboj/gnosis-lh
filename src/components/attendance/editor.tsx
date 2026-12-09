@@ -64,13 +64,13 @@ export function AttendanceEditor({
             <h2 className="font-bold">{register.batch_name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {day}
-              {register.starts ? ' � ' + register.starts.slice(0, 5) : ''}
-              {' � ' + counts.marked + ' / ' + counts.eligible + ' marked'}
+              {register.starts ? ' · ' + register.starts.slice(0, 5) : ''}
+              {' · ' + counts.marked + ' / ' + counts.eligible + ' marked'}
             </p>
           </div>
           {register.revision > 0 && (
             <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold text-primary">
-              Saved � revision {register.revision}
+              Saved · revision {register.revision}
             </span>
           )}
         </div>
@@ -112,7 +112,7 @@ export function AttendanceEditor({
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          P Present � A Absent � L Leave � Clear removes a mark.
+          P Present · A Absent · L Leave · Clear removes a mark.
         </p>
       </Card>
       {rows.length === 0 ? (
@@ -218,7 +218,7 @@ export function AttendanceEditor({
             </p>
           )}
           <Button type="submit" disabled={!online || !changed.length || pending || state.conflict}>
-            {pending ? 'Saving.' : 'Save register'}
+            {pending ? 'Saving…' : 'Save register'}
           </Button>
         </div>
       </div>

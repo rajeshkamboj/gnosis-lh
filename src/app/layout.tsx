@@ -6,7 +6,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'GnosisLH', template: '%s | GnosisLH' },
-  description: 'Gnosis Learning Hub � Smart Tuition Management',
+  description: 'Gnosis Learning Hub · Smart Tuition Management',
   appleWebApp: { capable: true, title: 'GnosisLH' },
   icons: { apple: '/icons/gnosis-touch.png' },
 };

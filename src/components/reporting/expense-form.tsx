@@ -130,7 +130,7 @@ export function ExpenseForm({
         </p>
       )}
       <Button disabled={!online || pending || state.saved}>
-        {pending ? 'Saving.' : state.retry ? 'Retry same transaction' : title}
+        {pending ? 'Saving…' : state.retry ? 'Retry same transaction' : title}
       </Button>
       {op === 'record' && state.saved && (
         <Button type="button" variant="outline" onClick={() => window.location.reload()}>

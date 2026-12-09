@@ -184,7 +184,7 @@ export function OfflineRegister({ snapshot }: { snapshot: Snapshot }) {
         </label>
       )}
       {status?.mismatch && (
-        <p className="text-sm">Resolve the previous session's drafts in Offline attendance.</p>
+        <p className="text-sm">Resolve the previous session’s drafts in Offline attendance.</p>
       )}
       {snapshot.roster.length > maxRoster && (
         <p className="text-sm">Offline registers are limited to {maxRoster} students.</p>
@@ -243,7 +243,7 @@ export function DeviceSignOut() {
           form.requestSubmit();
         } catch {
           setMessage(
-            'Offline storage could not be cleared. Clear this site's local data in your browser before signing out.',
+            'Offline storage could not be cleared. Clear this site’s local data in your browser before signing out.',
           );
         }
       }}

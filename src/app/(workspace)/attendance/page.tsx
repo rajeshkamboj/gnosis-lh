@@ -53,7 +53,7 @@ export default async function Attendance({
         <Card>Choose a batch and class date to open its register.</Card>
       ) : register.holiday ? (
         <Card className="bg-slate-100 dark:bg-slate-900">
-          <h2 className="font-bold">Holiday � {register.holiday}</h2>
+          <h2 className="font-bold">Holiday · {register.holiday}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             This class is excluded from attendance. Any cancelled marks are kept in the audit
             history.

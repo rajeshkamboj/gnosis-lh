@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'GnosisLH',
     short_name: 'GnosisLH',
-    description: 'Gnosis Learning Hub � Smart Tuition Management',
+    description: 'Gnosis Learning Hub · Smart Tuition Management',
     start_url: '/',
     scope: '/',
     display: 'standalone',

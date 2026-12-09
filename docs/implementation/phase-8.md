@@ -1,4 +1,4 @@
-# Phase 8 - Installable app and offline attendance
+# Phase 8 — Installable app and offline attendance
 
 - The manifest uses the GnosisLH book mark in standard, maskable and Apple touch sizes. The account menu links to installation help for Android Chrome, Windows Chrome and Edge, and iOS Safari.
 - The service worker caches the generic offline shell and allows a bounded cache of immutable public scripts, stylesheets and fonts. Workspace documents, React Server Component responses, APIs, exports and private images are served from the network. A failed document navigation opens the generic offline fallback.

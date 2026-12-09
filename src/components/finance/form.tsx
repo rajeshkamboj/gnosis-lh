@@ -58,7 +58,7 @@ export function FinanceForm({
   if (state.saved)
     return (
       <div role="status" className="space-y-3 rounded-lg bg-muted p-4 text-sm">
-        <p>Confirmed{state.number ? ' � ' + state.number : ''}</p>
+        <p>Confirmed{state.number ? ' · ' + state.number : ''}</p>
         {state.receipt && (
           <Button asChild>
             <Link href={'/fees/receipts/' + state.receipt}>Open receipt</Link>
@@ -138,10 +138,10 @@ export function FinanceForm({
           <p className="font-semibold">Allocation preview</p>
           {preview.map((item) => (
             <p key={item.id}>
-              {item.number} � {format(item.applied)}
+              {item.number} · {format(item.applied)}
             </p>
           ))}
-          <p>Unapplied advance � {format(remaining)}</p>
+          <p>Unapplied advance · {format(remaining)}</p>
           <p className="text-xs text-muted-foreground">
             The current balances are verified when the payment posts.
           </p>
@@ -158,7 +158,7 @@ export function FinanceForm({
         </p>
       )}
       <Button type="submit" disabled={!online || pending}>
-        {pending ? 'Confirming.' : state.retry ? 'Retry same transaction' : submit}
+        {pending ? 'Confirming…' : state.retry ? 'Retry same transaction' : submit}
       </Button>
     </form>
   );
