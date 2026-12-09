@@ -573,11 +573,16 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   });
 
   await page.locator('summary[aria-label="Account menu"]').click();
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+  await Promise.all([
+    page.waitForEvent('dialog').then((dialog) => dialog.dismiss()),
+    signOut.click(),
+  ]);
   await expect(page).toHaveURL(/\/notifications$/);
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await Promise.all([
+    page.waitForEvent('dialog').then((dialog) => dialog.accept()),
+    signOut.click(),
+  ]);
   await expect(page).toHaveURL(/\/login$/);
   await page.context().setOffline(true);
   await page.goto(offline);
