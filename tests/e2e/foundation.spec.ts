@@ -1,7 +1,7 @@
 import { test, expect, type Page } from 'playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { createHmac, randomUUID } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 function fixtures() {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL !== 'http://127.0.0.1:54321') {
@@ -108,6 +108,31 @@ test('public sign-in does not provision an unknown account', async ({ page }) =>
   expect(data?.users.some((user) => user.email === email)).toBe(false);
 });
 
+async function capturePhase10(page: Page, screen: string) {
+  await mkdir('test-results/screenshots', { recursive: true });
+  for (const [width, height, device] of [
+    [1440, 960, 'desktop'],
+    [390, 844, 'mobile'],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const theme of ['light', 'dark']) {
+      await page.locator('summary[aria-label="Change theme"]').click();
+      await page.getByRole('button', { name: theme, exact: true }).click();
+      await expect(page.locator('html')).toHaveClass(new RegExp('(^| )' + theme + '( |$)'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await page.screenshot({
+        path: 'test-results/screenshots/phase-10-' + screen + '-' + device + '-' + theme + '.png',
+        fullPage: true,
+      });
+    }
+  }
+  await page.locator('summary[aria-label="Change theme"]').click();
+  await page.getByRole('button', { name: 'light', exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 960 });
+}
+
 test('invite-only workspace enforces MFA, adapts to mobile and signs out', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   const email = await createUser(true);
@@ -120,6 +145,19 @@ test('invite-only workspace enforces MFA, adapts to mobile and signs out', async
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Active students', exact: true })).toBeVisible();
   await expect(page.getByText('No revenue data available')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today at Gnosis' })).toBeVisible();
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  const skipLink = page.getByRole('link', { name: 'Skip to content' });
+  await skipLink.focus();
+  await expect(skipLink).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#workspace-content')).toBeFocused();
+  await capturePhase10(page, 'dashboard-sparse');
   const authCookies = (await page.context().cookies()).filter(({ name }) =>
     name.includes('auth-token'),
   );
@@ -214,7 +252,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-02-13');
   await expect(
-    page.getByText('No students are eligible for this batch on that date.'),
+    page
+      .getByText('No students are eligible for this batch on that date.')
+      .filter({ visible: true }),
   ).toBeVisible();
   await page.goto(batchUrl + '?date=2026-03-20');
   await expect(page.getByRole('table').getByRole('link', { name: 'Demo student' })).toBeVisible();
@@ -233,8 +273,9 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.goto(studentUrl);
   await page.getByRole('link', { name: 'Fee ledger', exact: true }).click();
   await expect(
-    page.getByText('Finance preview', { exact: true }).filter({ visible: true }),
+    page.getByText('Posting unavailable', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
+  await capturePhase10(page, 'fees-posting-unavailable');
   await page.getByRole('link', { name: 'Invoice preview', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'Calculate tuition for a billing cycle' }),
@@ -308,10 +349,39 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.getByRole('button', { name: 'Save timetable period' }).click();
   await expect(page.getByRole('table').getByText('16:00').filter({ visible: true })).toBeVisible();
 
+  await page.goto('/students');
+  await expect(
+    page.getByRole('link', { name: 'Demo student' }).filter({ visible: true }),
+  ).toBeVisible();
+  await capturePhase10(page, 'students');
+
   const registerUrl = '/attendance?batch=' + batch + '&day=' + day;
   const otherTab = await page.context().newPage();
-  await Promise.all([page.goto(registerUrl), otherTab.goto(registerUrl)]);
-  await page.getByRole('button', { name: 'Absent for Demo student' }).click();
+  await Promise.all([page.goto('/dashboard'), otherTab.goto(registerUrl)]);
+  await expect(page.getByText('Grade 6', { exact: true }).filter({ visible: true })).toBeVisible();
+  await mkdir('test-results/phase-10', { recursive: true });
+  const timing = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined;
+    return (
+      navigation && {
+        responseStartMs: Math.round(navigation.responseStart),
+        domContentLoadedMs: Math.round(navigation.domContentLoadedEventEnd),
+      }
+    );
+  });
+  await writeFile('test-results/phase-10/dashboard-timing.json', JSON.stringify(timing, null, 2));
+  await capturePhase10(page, 'dashboard-populated');
+  await page.getByRole('link', { name: 'Open register for Demo maths' }).click();
+  await capturePhase10(page, 'attendance');
+  await expect(page).toHaveURL(new RegExp('/attendance\\?batch=' + batch + '&day=' + day + '$'));
+  const absentMark = page.getByRole('button', { name: 'Absent for Demo student' });
+  await absentMark.click();
+  await expect(absentMark).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('link', { name: 'Open register for Demo maths' }).click();
+  await expect(absentMark).toHaveAttribute('aria-pressed', 'true');
   await otherTab.getByRole('button', { name: 'Present for Demo student' }).click();
   await Promise.all([
     page.getByRole('button', { name: 'Save register' }).click(),
@@ -328,6 +398,13 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
     })
     .toBe(1);
   await otherTab.close();
+  if (await page.getByRole('button', { name: 'Reload current register' }).isVisible()) {
+    await Promise.all([
+      page.waitForEvent('dialog').then((dialog) => dialog.accept()),
+      page.getByRole('button', { name: 'Reload current register' }).click(),
+    ]);
+    await expect(page.getByRole('button', { name: 'Reload current register' })).toHaveCount(0);
+  }
 
   await page.goto(registerUrl);
   await expect(page.getByText('Saved · revision 1').filter({ visible: true })).toBeVisible();
@@ -337,6 +414,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.screenshot({ path: 'test-results/screenshots/phase-4-register-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 960 });
 
+  await page.locator('summary').filter({ hasText: 'Offline attendance' }).click();
   await page
     .getByLabel('This is a private device', { exact: false })
     .filter({ visible: true })
@@ -394,6 +472,7 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
   await page.unroute('**/api/attendance/offline');
   await page.goto(registerUrl);
   await expect(page.getByText('Saved · revision 2').filter({ visible: true })).toBeVisible();
+  await page.locator('summary').filter({ hasText: 'Offline attendance' }).click();
   await page.getByRole('button', { name: 'Download this register' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Register downloaded.' })).toBeVisible();
 
@@ -516,10 +595,17 @@ test('student registry creates a synthetic placement and preserves a rejoin gap'
       .getByLabel('Notice text')
       .filter({ visible: true })
       .fill('Maths is at 4 PM tomorrow. <script> stays text.');
+    await page.getByRole('textbox', { name: 'Find students by name' }).fill('Demo');
+    await page.getByRole('button', { name: 'Find students' }).click();
+    await expect(page).toHaveURL(/[?&]q=Demo(?:&|$)/);
+    await expect(page.getByRole('textbox', { name: 'Notice title' })).toHaveValue(
+      'Synthetic timetable update',
+    );
     await page.getByRole('button', { name: 'Review recipients' }).click();
     await expect(
       page.getByText('Consent unconfirmed for this number').filter({ visible: true }),
     ).toBeVisible();
+    await capturePhase10(page, 'communication-consent-review');
     await page.getByRole('link', { name: 'Review consent' }).click();
     await page
       .getByLabel(/Guardian decision for/)

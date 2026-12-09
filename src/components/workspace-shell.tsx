@@ -29,18 +29,18 @@ export function WorkspaceShell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col overflow-y-auto bg-[#103644] px-4 py-6 text-white lg:flex">
-        <Link href="/dashboard" className="mb-8 rounded-md px-1 focus-visible:outline-white">
+      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col overflow-y-auto bg-[#172b31] px-4 py-6 text-white lg:flex">
+        <Link href="/dashboard" className="mb-6 rounded-md px-1 focus-visible:outline-white">
           <Brand />
         </Link>
         <SidebarNav />
-        <div className="mt-auto border-t border-[#426977] pt-4">
+        <div className="mt-auto border-t border-white/15 pt-4">
           <p className="truncate text-sm font-semibold">{name}</p>
           <p className="mt-1 text-xs text-[#c7dde2]">Administrator</p>
         </div>
       </aside>
       <div className="min-w-0 lg:ml-56">
-        <header className="flex min-h-16 items-center justify-between gap-2 border-b border-border bg-card px-4 lg:px-7">
+        <header className="flex min-h-16 items-center justify-between gap-2 border-b border-border bg-card/95 px-4 lg:px-7">
           <Link href="/dashboard" className="min-w-0 truncate rounded-sm text-sm font-bold">
             {institute}
           </Link>
@@ -83,7 +83,7 @@ export function WorkspaceShell({
         <main
           tabIndex={-1}
           id="workspace-content"
-          className="mx-auto max-w-[1536px] px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-7 lg:pb-8"
+          className="mx-auto max-w-[1440px] px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-7 lg:pb-8"
         >
           {children}
         </main>

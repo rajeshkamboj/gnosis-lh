@@ -12,8 +12,18 @@ export default function NewBatch() {
         title="Create batch"
         subtitle="Set the subject, grade, first active day and initial fee plan."
       />
-      <Card>
-        <RegistryForm action="batch_create" fields={batchFields()} submit="Save batch" />
+      <Card className="max-w-4xl">
+        <RegistryForm
+          action="batch_create"
+          fields={batchFields().map((field) => ({
+            ...field,
+            group: ['start_on', 'monthly_paise'].includes(field.name)
+              ? 'Start date and fee plan'
+              : 'Batch details',
+          }))}
+          submit="Save batch"
+          cancelHref="/batches"
+        />
       </Card>
     </>
   );

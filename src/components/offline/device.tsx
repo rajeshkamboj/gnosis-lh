@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { LogOut, WifiOff } from 'lucide-react';
 import { signOut } from '@/lib/auth/actions';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+
 import {
   enable,
   inspect,
@@ -167,61 +167,73 @@ export function OfflineRegister({ snapshot }: { snapshot: Snapshot }) {
     }
   }
   return (
-    <Card className="space-y-2">
-      <h2 className="font-semibold">Offline attendance</h2>
-      <p className="text-sm text-muted-foreground">
-        Download on this approved device before going offline. Registers and drafts expire after 24
-        hours.
-      </p>
-      {status && !status.enabled && !status.mismatch && (
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={approved}
-            onChange={(event) => setApproved(event.target.checked)}
-          />
-          This is a private device I approve for offline student names and marks.
-        </label>
-      )}
-      {status?.mismatch && (
-        <p className="text-sm">Resolve the previous session’s drafts in Offline attendance.</p>
-      )}
-      {snapshot.roster.length > maxRoster && (
-        <p className="text-sm">Offline registers are limited to {maxRoster} students.</p>
-      )}
-      {!installed && (
+    <details
+      open={status?.pending ? true : undefined}
+      className="rounded-2xl border border-border bg-inset px-4"
+    >
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold">
+        Offline attendance
+        {status?.pending ? (
+          <span className="rounded-full bg-warning-surface px-2 py-1 text-xs text-warning-ink">
+            {status.pending} pending
+          </span>
+        ) : null}
+      </summary>
+      <div className="space-y-2 pb-4">
         <p className="text-sm text-muted-foreground">
-          The offline shell is preparing or is unavailable in this browser.
+          Download on this approved device before going offline. Registers and drafts expire after
+          24 hours.
         </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={
-            !online ||
-            !installed ||
-            !status ||
-            status.mismatch ||
-            (!approved && !status.enabled) ||
-            pending ||
-            !snapshot.roster.length ||
-            snapshot.roster.length > maxRoster
-          }
-          onClick={download}
-        >
-          Download this register
-        </Button>
-        <Button asChild variant="ghost">
-          <a href="/offline/v1/attendance.html">Open offline attendance</a>
-        </Button>
+        {status && !status.enabled && !status.mismatch && (
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={approved}
+              onChange={(event) => setApproved(event.target.checked)}
+            />
+            This is a private device I approve for offline student names and marks.
+          </label>
+        )}
+        {status?.mismatch && (
+          <p className="text-sm">Resolve the previous session’s drafts in Offline attendance.</p>
+        )}
+        {snapshot.roster.length > maxRoster && (
+          <p className="text-sm">Offline registers are limited to {maxRoster} students.</p>
+        )}
+        {!installed && (
+          <p className="text-sm text-muted-foreground">
+            The offline shell is preparing or is unavailable in this browser.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              !online ||
+              !installed ||
+              !status ||
+              status.mismatch ||
+              (!approved && !status.enabled) ||
+              pending ||
+              !snapshot.roster.length ||
+              snapshot.roster.length > maxRoster
+            }
+            onClick={download}
+          >
+            Download this register
+          </Button>
+          <Button asChild variant="ghost">
+            <a href="/offline/v1/attendance.html">Open offline attendance</a>
+          </Button>
+        </div>
+        {message && (
+          <p role="status" className="text-sm">
+            {message}
+          </p>
+        )}
       </div>
-      {message && (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      )}
-    </Card>
+    </details>
   );
 }
 

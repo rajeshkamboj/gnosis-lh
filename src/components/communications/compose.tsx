@@ -1,9 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, useTransition, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { StatusPill } from '@/components/ui/workspace-states';
+import { WorkflowProgress } from '@/components/ui/workflow-progress';
 import { Input } from '@/components/ui/input';
 import { selectClass } from '@/components/registry/styles';
 import { prepareCommunication, reviewCommunication } from '@/lib/communications/actions';
@@ -38,7 +41,16 @@ export function Compose({
   query: string;
   initialStudent?: string;
 }) {
+  const router = useRouter();
   const [kind, setKind] = useState<Kind>('general');
+  const [studentSearch, setStudentSearch] = useState(query);
+  const [searching, startSearch] = useTransition();
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeBody, setNoticeBody] = useState('');
+  const [selectedStudents, setSelectedStudents] = useState<StudentChoice[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState(
+    students.find((row) => row.id === initialStudent),
+  );
   const [scope, setScope] = useState<Message['audience']['scope']>('student');
   const [student, setStudent] = useState(initialStudent ?? '');
   const [review, setReview] = useState<{
@@ -50,6 +62,18 @@ export function Compose({
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
   const sensitive = privateKind(kind);
+  const studentOptions =
+    selectedStudent && !students.some((row) => row.id === selectedStudent.id)
+      ? [selectedStudent, ...students]
+      : students;
+
+  function searchStudents() {
+    const params = new URLSearchParams(window.location.search);
+    const term = studentSearch.trim();
+    if (term) params.set('q', term);
+    else params.delete('q');
+    startSearch(() => router.replace('/communications?' + params, { scroll: false }));
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,7 +84,10 @@ export function Compose({
       body: sensitive ? '' : fields.get('body'),
       audience: {
         scope,
-        students: fields.getAll('students').filter(Boolean),
+        students:
+          scope === 'selected'
+            ? selectedStudents.map((row) => row.id)
+            : fields.getAll('students').filter(Boolean),
         batch: fields.get('batch') || null,
         source: fields.get('source') || null,
       },
@@ -97,16 +124,11 @@ export function Compose({
 
   return (
     <div className="space-y-4">
-      <Card>
-        <form method="get" className="flex flex-wrap items-end gap-3">
-          <label className="grid min-w-52 flex-1 gap-1 text-sm font-medium">
-            Find students by name
-            <Input name="q" defaultValue={query} maxLength={80} />
-          </label>
-          <Button variant="outline">Find students</Button>
-        </form>
-      </Card>
-      <Card>
+      <WorkflowProgress
+        steps={['Compose message', 'Review recipients', 'Prepare handoff']}
+        current={Object.keys(created).length ? 2 : review ? 1 : 0}
+      />
+      <Card className="max-w-5xl">
         <form
           className="space-y-4"
           onSubmit={submit}
@@ -154,6 +176,38 @@ export function Compose({
               </select>
             </label>
           </div>
+          {(scope === 'student' || scope === 'selected') && (
+            <div className="rounded-xl border border-border bg-inset p-3">
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="grid min-w-0 flex-1 gap-1 text-sm font-medium">
+                  Find students by name
+                  <Input
+                    value={studentSearch}
+                    maxLength={80}
+                    onChange={(event) => setStudentSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return;
+                      event.preventDefault();
+                      searchStudents();
+                    }}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={searchStudents}
+                  disabled={searching}
+                >
+                  {searching ? 'Searching…' : 'Find students'}
+                </Button>
+              </div>
+              {query && (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                  Showing students for “{query}”.
+                </p>
+              )}
+            </div>
+          )}
           {scope === 'student' && (
             <label className="grid gap-1 text-sm font-medium">
               Student
@@ -162,10 +216,13 @@ export function Compose({
                 className={selectClass}
                 required
                 value={student}
-                onChange={(event) => setStudent(event.target.value)}
+                onChange={(event) => {
+                  setStudent(event.target.value);
+                  setSelectedStudent(studentOptions.find((row) => row.id === event.target.value));
+                }}
               >
                 <option value="">Choose a student</option>
-                {students.map((s) => (
+                {studentOptions.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} · {s.public_code}
                   </option>
@@ -176,11 +233,45 @@ export function Compose({
           {scope === 'selected' && (
             <fieldset className="space-y-2">
               <legend className="text-sm font-semibold">Select students</legend>
+              {selectedStudents.length > 0 && (
+                <ul aria-label="Selected students" className="flex flex-wrap gap-2">
+                  {selectedStudents.map((row) => (
+                    <li key={row.id}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={'Remove ' + row.name}
+                        onClick={() => {
+                          setSelectedStudents((current) =>
+                            current.filter((item) => item.id !== row.id),
+                          );
+                          setReview(undefined);
+                        }}
+                      >
+                        {row.name} ×
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="max-h-64 divide-y divide-border overflow-auto rounded-lg border border-border px-3">
-                {students.map((s) => (
+                {studentOptions.map((s) => (
                   <label key={s.id} className="flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="students" value={s.id} /> {s.name} ·{' '}
-                    {s.public_code}
+                    <input
+                      type="checkbox"
+                      name="students"
+                      value={s.id}
+                      checked={selectedStudents.some((row) => row.id === s.id)}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setSelectedStudents((current) =>
+                          checked
+                            ? [...current.filter((row) => row.id !== s.id), s]
+                            : current.filter((row) => row.id !== s.id),
+                        );
+                      }}
+                    />{' '}
+                    {s.name} · {s.public_code}
                   </label>
                 ))}
               </div>
@@ -224,13 +315,21 @@ export function Compose({
             <div className="grid gap-3">
               <label className="grid gap-1 text-sm font-medium">
                 Notice title
-                <Input name="title" required maxLength={100} />
+                <Input
+                  name="title"
+                  required
+                  maxLength={100}
+                  value={noticeTitle}
+                  onChange={(event) => setNoticeTitle(event.target.value)}
+                />
               </label>
               <label className="grid gap-1 text-sm font-medium">
                 Notice text
                 <textarea
                   className={selectClass + ' min-h-24'}
                   name="body"
+                  value={noticeBody}
+                  onChange={(event) => setNoticeBody(event.target.value)}
                   required
                   maxLength={500}
                   placeholder={
@@ -244,6 +343,20 @@ export function Compose({
                 Everyone selected receives the same notice. Keep private student details out of
                 group notices.
               </p>
+              {(noticeTitle || noticeBody) && (
+                <div
+                  className="rounded-xl border border-border bg-inset p-4"
+                  aria-label="Message preview"
+                >
+                  <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                    Message preview
+                  </p>
+                  {noticeTitle && <p className="break-words font-semibold">{noticeTitle}</p>}
+                  {noticeBody && (
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm">{noticeBody}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {sensitive && (
@@ -268,6 +381,12 @@ export function Compose({
             <p className="text-sm text-muted-foreground">
               {review.review.recipients.length} eligible · {review.review.skipped.length} skipped
             </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <StatusPill tone="success">Consent checked</StatusPill>
+              {review.review.skipped.length > 0 && (
+                <StatusPill tone="warning">Review skipped recipients</StatusPill>
+              )}
+            </div>
           </div>
           {review.review.recipients.map((r) => (
             <div

@@ -12,12 +12,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function ThemeControl() {
-  const { setTheme } = useTheme();
+export function ThemeControl({ label = 'Change theme' }: { label?: string } = {}) {
+  const { theme: currentTheme, setTheme } = useTheme();
   return (
     <details className="relative">
       <summary
-        aria-label="Change theme"
+        aria-label={label}
         className="grid size-11 cursor-pointer list-none place-items-center rounded-lg hover:bg-muted"
       >
         <SunMoon size={19} aria-hidden />
@@ -27,6 +27,7 @@ export function ThemeControl() {
           <button
             key={theme}
             type="button"
+            aria-pressed={theme === currentTheme}
             className="min-h-11 w-full rounded-md px-3 text-left capitalize hover:bg-muted"
             onClick={(event) => {
               setTheme(theme);

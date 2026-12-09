@@ -120,17 +120,30 @@ export default async function Finance({ searchParams }: { searchParams: Promise<
       </div>
       {!print && (
         <Card className="space-y-4">
-          <nav className="flex flex-wrap gap-2" aria-label="Financial report types">
-            {Object.entries(names).map(([key, value]) => (
-              <Button asChild key={key} variant={key === basis ? 'default' : 'outline'}>
-                <Link
-                  prefetch={false}
-                  href={'/reports/finance?basis=' + key}
-                  aria-current={key === basis ? 'page' : undefined}
-                >
-                  {value}
-                </Link>
-              </Button>
+          <nav className="space-y-3" aria-label="Financial report types">
+            {(
+              [
+                ['Cash and advances', ['cash', 'allocations', 'advances']],
+                ['Billing and dues', ['billing', 'earned', 'dues']],
+                ['Expenses and controls', ['expenses', 'expense_cash', 'reconciliation']],
+              ] as const
+            ).map(([group, types]) => (
+              <div key={group} className="flex flex-wrap items-center gap-2">
+                <p className="w-full text-xs font-semibold text-muted-foreground sm:w-36">
+                  {group}
+                </p>
+                {types.map((key) => (
+                  <Button asChild key={key} variant={key === basis ? 'default' : 'outline'}>
+                    <Link
+                      prefetch={false}
+                      href={'/reports/finance?basis=' + key}
+                      aria-current={key === basis ? 'page' : undefined}
+                    >
+                      {names[key]}
+                    </Link>
+                  </Button>
+                ))}
+              </div>
             ))}
           </nav>
           <form className="flex flex-wrap items-end gap-3">

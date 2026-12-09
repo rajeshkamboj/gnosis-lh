@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import { PageHeading } from '@/components/page-heading';
 import { Card } from '@/components/ui/card';
+import { StatusPill } from '@/components/ui/workspace-states';
+import { workspaceDate } from '@/lib/workspace-date';
 import { Button } from '@/components/ui/button';
 import { AttendanceNav, AttendanceUnavailable, ScopeFilter } from '@/components/attendance/shared';
 import { param, type SearchParams } from '@/lib/registry/data';
@@ -19,6 +21,18 @@ import { calendarExams } from '@/lib/exams/data';
 export const metadata = { title: 'Attendance calendar' };
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+function makeTodayLink(today: string, batch: string | null, view: string) {
+  return (
+    '/calendar?' +
+    new URLSearchParams({
+      month: today.slice(0, 7),
+      day: today,
+      ...(batch ? { batch } : {}),
+      ...(view ? { view } : {}),
+    })
+  );
+}
+
 export default async function Calendar({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [ctx, params] = await Promise.all([attendanceWorkspace(), searchParams]);
   const { id, db, today, batches } = ctx;
@@ -28,6 +42,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const day = requested.startsWith(month) ? requested : days[0];
   const batch = uuid(param(params, 'batch'));
   const view = param(params, 'view');
+  const todayHref = makeTodayLink(today, batch, view);
   const makeUrl = (overrides: Record<string, string> = {}) =>
     '/calendar?' +
     new URLSearchParams({
@@ -95,9 +110,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <strong>{event.title}</strong>
             <p className="text-muted-foreground">{event.batch_name ?? 'Institute-wide'}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-            Holiday
-          </span>
+          <StatusPill tone="warning">Holiday</StatusPill>
         </li>
       ))}
       {examRows.get(date)?.map((exam) => (
@@ -110,7 +123,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               {exam.subject} · {batches.find((batch) => batch.id === exam.batch_id)?.name}
             </p>
           </div>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">Exam</span>
+          <StatusPill tone="learning">Exam</StatusPill>
         </li>
       ))}
       {classRows.get(date)?.map((row) => (
@@ -173,12 +186,25 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             </Link>
           </Button>
         </div>
-        <div className="flex gap-2" aria-label="Calendar view">
+        <div className="flex flex-wrap gap-2" aria-label="Calendar view">
+          <Button asChild variant="outline">
+            <Link href={todayHref}>Today</Link>
+          </Button>
           <Button asChild variant={view === 'month' ? 'default' : 'outline'}>
-            <Link href={makeUrl({ view: 'month', day })}>Month</Link>
+            <Link
+              href={makeUrl({ view: 'month', day })}
+              aria-current={view === 'month' ? 'page' : undefined}
+            >
+              Month
+            </Link>
           </Button>
           <Button asChild variant={view === 'agenda' ? 'default' : 'outline'}>
-            <Link href={makeUrl({ view: 'agenda', day })}>Agenda</Link>
+            <Link
+              href={makeUrl({ view: 'agenda', day })}
+              aria-current={view === 'agenda' ? 'page' : undefined}
+            >
+              Agenda
+            </Link>
           </Button>
         </div>
       </div>
@@ -191,7 +217,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
           }
         >
           <Card className="overflow-hidden p-0">
-            <div className="grid grid-cols-7 bg-muted">
+            <div className="grid grid-cols-7 bg-inset">
               {weekdays.map((name) => (
                 <div key={name} className="min-w-0 p-1.5 text-center text-xs font-bold sm:p-2">
                   {name}
@@ -226,14 +252,21 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                       (day === date ? 'ring-2 ring-inset ring-primary' : '')
                     }
                   >
-                    <strong className="text-sm">{Number(date.slice(-2))}</strong>
+                    <strong
+                      className={
+                        'inline-grid size-6 place-items-center rounded-md text-sm ' +
+                        (date === today ? 'bg-brand-surface text-primary' : '')
+                      }
+                    >
+                      {Number(date.slice(-2))}
+                    </strong>
                     {holidayCount > 0 && (
-                      <span className="mt-1 block truncate rounded bg-slate-100 px-1 text-[10px] font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100 sm:text-xs">
+                      <span className="mt-1 block truncate rounded bg-warning-surface px-1 text-[10px] font-semibold text-warning-ink sm:text-xs">
                         Holiday
                       </span>
                     )}
                     {examCount > 0 && (
-                      <span className="mt-1 block truncate text-[10px] font-semibold text-primary sm:text-xs">
+                      <span className="mt-1 block truncate text-[10px] font-semibold text-learning-ink sm:text-xs">
                         {examCount} exam{examCount === 1 ? '' : 's'}
                       </span>
                     )}
@@ -250,7 +283,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
           <Card>
             <h3 className="mb-2 flex items-center gap-2 font-bold">
               <CalendarDays size={17} aria-hidden />
-              {day}
+              {workspaceDate(day)}
             </h3>
             {selectedClasses.length || selectedHolidays.length || examRows.get(day)?.length ? (
               eventCards(day)
@@ -265,7 +298,10 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
           {agendaDays.length ? (
             agendaDays.map((date) => (
               <Card key={date} className="p-4">
-                <h3 className="font-bold">{date}</h3>
+                <h3 className="font-semibold">
+                  {date === today ? 'Today · ' : ''}
+                  {workspaceDate(date)}
+                </h3>
                 {eventCards(date)}
               </Card>
             ))

@@ -7,6 +7,7 @@ import { RegistryTable, Status } from '@/components/registry/display';
 import { selectClass } from '@/components/registry/styles';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EmptyState, Notice } from '@/components/ui/workspace-states';
 import { Input } from '@/components/ui/input';
 import { param, registry, rupees, type SearchParams } from '@/lib/registry/data';
 import { dateSchema } from '@/lib/registry/validation';
@@ -93,12 +94,12 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sea
     </Card>
   );
   const gate = !policy && (
-    <Card className="border-primary/30 bg-muted text-sm">
-      <strong>Finance preview</strong>
-      <p className="mt-1">
-        An approved billing policy is required to post invoices, receipts and corrections.
+    <Notice title="Posting unavailable" tone="warning">
+      <p>
+        An approved billing policy is required to post invoices, receipts or corrections. You can
+        still preview tuition.
       </p>
-    </Card>
+    </Notice>
   );
   if (!selected.success)
     return (
@@ -256,6 +257,11 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sea
             </Button>
             <Button asChild variant="outline">
               <Link href="/fees">Change student</Link>
+            </Button>
+            <Button asChild>
+              <Link href={view + (policy ? '&view=collect' : '&view=invoice')}>
+                {policy ? 'Record payment' : 'Preview tuition'}
+              </Link>
             </Button>
           </>
         }
@@ -504,83 +510,111 @@ export default async function Fees({ searchParams }: { searchParams: Promise<Sea
         </>
       ) : (
         <>
-          <h2 className="font-bold">Invoices</h2>
-          <RegistryTable
-            headers={[
-              'Invoice',
-              'Issued',
-              'Due date',
-              'Net billed',
-              'Applied',
-              'Outstanding',
-              'Status',
-            ]}
-            empty="No invoices have been issued for this student."
-            rows={invoices.map((inv) => ({
-              id: inv.id,
-              cells: [
-                inv.invoice_number,
-                inv.issue_on,
-                inv.due_on,
-                rupees(inv.net_paise),
-                rupees(inv.allocated_paise),
-                rupees(inv.due_paise),
-                <Status
-                  key="status"
-                  value={inv.due_paise === 0 ? 'Settled' : inv.due_on < today ? 'Overdue' : 'Open'}
-                />,
-              ],
-            }))}
-          />
-          <h2 className="font-bold">Payment history</h2>
-          <RegistryTable
-            headers={[
-              'Receipt',
-              'Cash date',
-              'Method',
-              'Received',
-              'Unapplied advance',
-              'Refunded or reversed',
-            ]}
-            empty="No payments have been confirmed."
-            rows={payments.map((rec) => ({
-              id: rec.id,
-              cells: [
-                <Link
-                  key="receipt"
-                  href={'/fees/receipts/' + rec.id}
-                  className="font-semibold text-primary"
-                >
-                  {rec.receipt_number}
-                </Link>,
-                rec.cash_on,
-                tenderLabels[rec.method],
-                rupees(rec.amount_paise),
-                rupees(rec.advance_paise),
-                rupees(rec.corrected_paise),
-              ],
-            }))}
-          />
-          <h2 className="font-bold">Corrections and adjustments</h2>
-          <RegistryTable
-            headers={['Reference', 'Date', 'Type', 'Amount']}
-            empty="No money corrections have been recorded."
-            rows={[...(adjustments.data ?? []), ...(refunds.data ?? [])]
-              .sort((a, b) =>
-                (b.effective_on ?? b.cash_on ?? '').localeCompare(
-                  a.effective_on ?? a.cash_on ?? '',
-                ),
-              )
-              .map((row) => ({
-                id: row.id,
-                cells: [
-                  row.adjustment_number ?? row.correction_number,
-                  row.effective_on ?? row.cash_on,
-                  row.kind,
-                  rupees(row.amount_paise),
-                ],
-              }))}
-          />
+          {!invoices.length &&
+            !payments.length &&
+            !adjustments.data?.length &&
+            !refunds.data?.length && (
+              <EmptyState
+                title="No ledger activity yet"
+                description="Invoices, confirmed receipts and corrections will appear here."
+                action={
+                  <Link href={view + '&view=invoice'} className="font-semibold text-primary">
+                    Preview this student’s tuition
+                  </Link>
+                }
+              />
+            )}
+          {invoices.length > 0 && (
+            <section className="space-y-2" aria-label="Invoices">
+              <h2 className="font-semibold">Invoices</h2>
+              <RegistryTable
+                headers={[
+                  'Invoice',
+                  'Issued',
+                  'Due date',
+                  'Net billed',
+                  'Applied',
+                  'Outstanding',
+                  'Status',
+                ]}
+                empty="No invoices have been issued for this student."
+                rows={invoices.map((inv) => ({
+                  id: inv.id,
+                  cells: [
+                    inv.invoice_number,
+                    inv.issue_on,
+                    inv.due_on,
+                    rupees(inv.net_paise),
+                    rupees(inv.allocated_paise),
+                    rupees(inv.due_paise),
+                    <Status
+                      key="status"
+                      value={
+                        inv.due_paise === 0 ? 'Settled' : inv.due_on < today ? 'Overdue' : 'Open'
+                      }
+                    />,
+                  ],
+                }))}
+              />
+            </section>
+          )}
+          {payments.length > 0 && (
+            <section className="space-y-2" aria-label="Payment history">
+              <h2 className="font-semibold">Payment history</h2>
+              <RegistryTable
+                headers={[
+                  'Receipt',
+                  'Cash date',
+                  'Method',
+                  'Received',
+                  'Unapplied advance',
+                  'Refunded or reversed',
+                ]}
+                empty="No payments have been confirmed."
+                rows={payments.map((rec) => ({
+                  id: rec.id,
+                  cells: [
+                    <Link
+                      key="receipt"
+                      href={'/fees/receipts/' + rec.id}
+                      className="font-semibold text-primary"
+                    >
+                      {rec.receipt_number}
+                    </Link>,
+                    rec.cash_on,
+                    tenderLabels[rec.method],
+                    rupees(rec.amount_paise),
+                    rupees(rec.advance_paise),
+                    rupees(rec.corrected_paise),
+                  ],
+                }))}
+              />
+            </section>
+          )}
+          {Boolean(adjustments.data?.length || refunds.data?.length) && (
+            <section className="space-y-2" aria-label="Corrections and adjustments">
+              <h2 className="font-semibold">Corrections and adjustments</h2>
+              <RegistryTable
+                headers={['Reference', 'Date', 'Type', 'Amount']}
+                empty="No money corrections have been recorded."
+                rows={[...(adjustments.data ?? []), ...(refunds.data ?? [])]
+                  .sort((a, b) =>
+                    (b.effective_on ?? b.cash_on ?? '').localeCompare(
+                      a.effective_on ?? a.cash_on ?? '',
+                    ),
+                  )
+                  .map((row) => ({
+                    id: row.id,
+                    cells: [
+                      row.adjustment_number ?? row.correction_number,
+                      row.effective_on ?? row.cash_on,
+                      row.kind,
+                      rupees(row.amount_paise),
+                    ],
+                  }))}
+              />
+            </section>
+          )}
           {policy && advance > 0 && due > 0 && (
             <Card className="space-y-4">
               <h2 className="font-bold">Apply existing advance</h2>

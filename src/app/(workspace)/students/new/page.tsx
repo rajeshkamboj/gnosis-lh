@@ -12,8 +12,20 @@ export default function NewStudent() {
         title="Add student"
         subtitle="Create a student record before adding batch enrolments."
       />
-      <Card>
-        <RegistryForm action="student_create" fields={studentFields()} submit="Save student" />
+      <Card className="max-w-4xl">
+        <RegistryForm
+          action="student_create"
+          fields={studentFields().map((field) => ({
+            ...field,
+            group: ['father_name', 'whatsapp', 'alternate_phone'].includes(field.name)
+              ? 'Guardian and contact'
+              : ['notes', 'address'].includes(field.name)
+                ? 'Optional information'
+                : 'Student details',
+          }))}
+          submit="Save student"
+          cancelHref="/students"
+        />
       </Card>
     </>
   );

@@ -3,7 +3,7 @@ import { PageHeading } from '@/components/page-heading';
 import { RegistryTable, Pagination, Status } from '@/components/registry/display';
 import { selectClass } from '@/components/registry/styles';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { FilterToolbar } from '@/components/registry/filter-toolbar';
 import { Input } from '@/components/ui/input';
 import {
   grades,
@@ -105,56 +105,85 @@ export default async function Students({ searchParams }: { searchParams: Promise
           </>
         }
       />
-      <Card>
-        <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
-          <label className="text-sm">
-            Search students
-            <Input name="q" defaultValue={q} placeholder="Name, ID or phone" className="mt-1" />
-          </label>
-          <label className="text-sm">
-            School
-            <Input name="school" defaultValue={school} placeholder="All schools" className="mt-1" />
-          </label>
-          <label className="text-sm">
-            Grade
-            <select name="grade" defaultValue={grade} className={selectClass + ' mt-1'}>
-              <option value="">All grades</option>
-              {grades.map((g) => (
-                <option key={g.value} value={g.value}>
-                  {g.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Batch
-            <select name="batch" defaultValue={batch} className={selectClass + ' mt-1'}>
-              <option value="">All batches</option>
-              {batches?.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Status
-            <select name="status" defaultValue={status} className={selectClass + ' mt-1'}>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="released">Released</option>
-              <option value="all">All visible</option>
-              <option value="archived">Archived</option>
-            </select>
-          </label>
-          <Button type="submit" variant="outline">
-            Apply filters
-          </Button>
-        </form>
-      </Card>
+      <FilterToolbar
+        path="/students"
+        chips={[
+          q && 'Search: ' + q,
+          school && 'School: ' + school,
+          grade && 'Grade ' + grade,
+          useBatch &&
+            'Batch: ' + (batches?.find((row) => row.id === batch)?.name ?? 'Selected batch'),
+          status !== 'active' && 'Status: ' + status,
+        ].filter((chip): chip is string => Boolean(chip))}
+        advanced={
+          <>
+            <label className="text-sm">
+              School
+              <Input
+                name="school"
+                defaultValue={school}
+                placeholder="All schools"
+                className="mt-1"
+              />
+            </label>
+            <label className="text-sm">
+              Grade
+              <select name="grade" defaultValue={grade} className={selectClass + ' mt-1'}>
+                <option value="">All grades</option>
+                {grades.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Status
+              <select name="status" defaultValue={status} className={selectClass + ' mt-1'}>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="released">Released</option>
+                <option value="all">All visible</option>
+                <option value="archived">Archived</option>
+              </select>
+            </label>
+          </>
+        }
+      >
+        <label className="text-sm">
+          Search students
+          <Input name="q" defaultValue={q} placeholder="Name, ID or phone" className="mt-1" />
+        </label>
+        <label className="text-sm">
+          Batch
+          <select name="batch" defaultValue={batch} className={selectClass + ' mt-1'}>
+            <option value="">All batches</option>
+            {batches?.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </FilterToolbar>
       <RegistryTable
         headers={['Student', 'Student ID', 'Grade', 'School', 'Current batches', 'Status']}
-        empty="No students match these filters."
+        empty={
+          q || school || grade || useBatch || status !== 'active'
+            ? 'No students match these filters.'
+            : 'No active students yet.'
+        }
+        emptyAction={
+          q || school || grade || useBatch || status !== 'active' ? (
+            <Link href="/students" className="font-semibold text-primary">
+              Clear filters
+            </Link>
+          ) : (
+            <Link href="/students/new" className="font-semibold text-primary">
+              Add a student
+            </Link>
+          )
+        }
         rows={(data ?? []).map((row) => ({
           id: row.id,
           cells: [

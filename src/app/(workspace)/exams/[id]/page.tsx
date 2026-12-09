@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHeading } from '@/components/page-heading';
+import { WorkflowProgress } from '@/components/ui/workflow-progress';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RegistryTable, Status } from '@/components/registry/display';
@@ -135,18 +136,18 @@ export default async function ExamPage({
         }
       />
       <Card className="space-y-2">
-        <nav
-          aria-label="Exam workflow"
-          className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold"
-        >
-          <a href={draft ? '#setup' : '#details'}>1. Details</a>
-          <a href={draft ? '#roster' : '#results'} aria-current={draft ? 'step' : undefined}>
-            2. Participants
-          </a>
-          <a href={draft ? '#roster' : '#results'} aria-current={!draft ? 'step' : undefined}>
-            3. Marks and publication
-          </a>
-        </nav>
+        <WorkflowProgress
+          steps={['Exam details', 'Participants', 'Enter marks', 'Publish']}
+          anchors={draft ? ['#setup', '#roster'] : ['#details', '#results', '#results', '#results']}
+          current={
+            draft
+              ? 1
+              : published || (participants.length > 0 && saved >= participants.length)
+                ? 3
+                : 2
+          }
+          complete={published}
+        />
         <div id="details" className="flex flex-wrap gap-3 text-sm text-muted-foreground">
           <span>{exam.mode === 'full' ? 'Full batch' : 'Selected students'}</span>
           <span>Maximum {displayMarks(exam.max_marks)}</span>
